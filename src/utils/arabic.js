@@ -13,8 +13,10 @@ export const ARABIC_HARAKAT = [
   { id: 'tanwin_fathah', char: '\u064B', label: 'Tanwin Fathah', short: 'Fathatain', hint: 'ـً' },
   { id: 'tanwin_kasrah', char: '\u064D', label: 'Tanwin Kasrah', short: 'Kasratain', hint: 'ـٍ' },
   { id: 'tanwin_dammah', char: '\u064C', label: 'Tanwin Dammah', short: 'Dammatain', hint: 'ـٌ' },
-  { id: 'maddah', char: '\u0653', label: 'Maddah', short: 'Maddah', hint: 'ـٓ' },
-  { id: 'superscript_alif', char: '\u0670', label: 'Alif Khanjariyah', short: 'Alif', hint: 'ـٰ' },
+  { id: 'maddah', char: '\u0653', label: 'Mad Lazim / Maddah Above', short: 'Mad ~', hint: 'ـٓ' },
+  { id: 'superscript_alif', char: '\u0670', label: 'Alif Khanjariyah (Fathah Berdiri)', short: 'Alif ↑', hint: 'ـٰ' },
+  { id: 'subscript_alif', char: '\u0656', label: 'Kasrah Berdiri (Subscript Alef)', short: 'Kasrah ↓', hint: 'ـٖ' },
+  { id: 'inverted_dammah', char: '\u0657', label: 'Dammah Terbalik (Mad Shilah)', short: 'Dammah ↺', hint: 'ـٗ' },
 ];
 
 export const ARABIC_PUNCTUATION = [
