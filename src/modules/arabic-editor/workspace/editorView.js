@@ -139,6 +139,7 @@ export async function renderEditorView(container, params) {
       area.style.textAlign = textAlign;
       area.setAttribute('dir', keyboardMode === 'standard' ? 'ltr' : 'rtl');
       area.setAttribute('lang', keyboardMode === 'standard' ? 'id' : 'ar');
+      area.setAttribute('inputmode', keyboardMode === 'virtual' ? 'none' : 'text');
     }
     if (preview) {
       preview.style.fontFamily = cssFont;
@@ -350,6 +351,7 @@ export async function renderEditorView(container, params) {
                 class="arabic-editor-area"
                 dir="${keyboardMode === 'standard' ? 'ltr' : 'rtl'}"
                 lang="${keyboardMode === 'standard' ? 'id' : 'ar'}"
+                inputmode="${keyboardMode === 'virtual' ? 'none' : 'text'}"
                 placeholder="اكتب القصيدة هنا..."
                 ${doc.locked ? 'readonly' : ''}
                 style="font-family:${cssFont};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};"
