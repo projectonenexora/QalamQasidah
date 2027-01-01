@@ -177,6 +177,7 @@ export async function renderEditorView(container, params) {
     );
     area.value = value;
     doc.content = value;
+    pushUndo(value);
     area.focus();
     area.setSelectionRange(cursorStart, cursorEnd);
     updateStats();
@@ -194,6 +195,7 @@ export async function renderEditorView(container, params) {
     );
     area.value = value;
     doc.content = value;
+    pushUndo(value);
     area.focus();
     area.setSelectionRange(cursorStart, cursorEnd);
     updateStats();
