@@ -1,0 +1,155 @@
+/**
+ * Utilitas teks Arab Unicode (UTF-8) untuk QASIDAH STUDIO.
+ * - Penyisipan harakat tepat pada posisi kursor tanpa mengubah huruf / harakat sebelumnya.
+ * - Penghapusan harakat HANYA untuk pencocokan pencarian (tidak pernah mengubah teks asli).
+ */
+
+export const ARABIC_HARAKAT = [
+  { id: 'fathah', char: '\u064E', label: 'Fathah', hint: 'ـَ' },
+  { id: 'kasrah', char: '\u0650', label: 'Kasrah', hint: 'ـِ' },
+  { id: 'dammah', char: '\u064F', label: 'Dammah', hint: 'ـُ' },
+  { id: 'sukun', char: '\u0652', label: 'Sukun', hint: 'ـْ' },
+  { id: 'shaddah', char: '\u0651', label: 'Shaddah', hint: 'ـّ' },
+  { id: 'tanwin_fathah', char: '\u064B', label: 'Tanwin Fathah', hint: 'ـً' },
+  { id: 'tanwin_kasrah', char: '\u064D', label: 'Tanwin Kasrah', hint: 'ـٍ' },
+  { id: 'tanwin_dammah', char: '\u064C', label: 'Tanwin Dammah', hint: 'ـٌ' },
+  { id: 'maddah', char: '\u0653', label: 'Maddah', hint: 'ـٓ' },
+  { id: 'superscript_alif', char: '\u0670', label: 'Alif Khanjariyah', hint: 'ـٰ' },
+];
+
+export const ARABIC_PUNCTUATION = [
+  { id: 'comma', char: '\u060C', label: 'Koma Arab' },
+  { id: 'semicolon', char: '\u061B', label: 'Titik Koma Arab' },
+  { id: 'question', char: '\u061F', label: 'Tanya Arab' },
+  { id: 'ayah_orn', char: '\u06DD', label: 'Penanda Ayat' },
+  { id: 'open_paren', char: '\uFD3E', label: 'Kurung Ornamen Buka' },
+  { id: 'close_paren', char: '\uFD3F', label: 'Kurung Ornamen Tutup' },
+  { id: 'star', char: '\u06DE', label: 'Rub el Hizb' },
+  { id: 'tatweel', char: '\u0640', label: 'Tatweel' },
+];
+
+export const ARABIC_VIRTUAL_KEYS = [
+  ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'د'],
+  ['ش', 'س', 'ي', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ك', 'ط'],
+  ['ئ', 'ء', 'ؤ', 'ر', 'لا', 'ى', 'ة', 'و', 'ز', 'ظ', 'ذ'],
+  ['أ', 'إ', 'آ', 'گ', 'چ', 'پ', 'ڤ', ' ', '،', '؛', '؟'],
+];
+
+// Rentang diakritik Arab (harakat + tanda baca bacaan) — hanya untuk fungsi pencarian.
+const ARABIC_DIACRITICS_REGEX = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+
+/**
+ * Menyisipkan teks/harakat pada rentang kursor [start, end] tanpa merusak Unicode lain.
+ * Mengembalikan { value, cursorStart, cursorEnd }.
+ */
+export function insertAtCursor(text, insertion, start, end = start) {
+  const safeText = typeof text === 'string' ? text : '';
+  const safeInsert = typeof insertion === 'string' ? insertion : '';
+  const clampedStart = Math.max(0, Math.min(safeText.length, Number(start) || 0));
+  const clampedEnd = Math.max(clampedStart, Math.min(safeText.length, Number(end) || clampedStart));
+
+  const nextValue =
+    safeText.slice(0, clampedStart) + safeInsert + safeText.slice(clampedEnd);
+  const nextCursor = clampedStart + safeInsert.length;
+
+  return {
+    value: nextValue,
+    cursorStart: nextCursor,
+    cursorEnd: nextCursor,
+  };
+}
+
+/**
+ * Menghapus karakter sebelum kursor (1 code point aman, tidak memutus pasangan surrogate).
+ */
+export function backspaceAtCursor(text, start, end = start) {
+  const safeText = typeof text === 'string' ? text : '';
+  const clampedStart = Math.max(0, Math.min(safeText.length, Number(start) || 0));
+  const clampedEnd = Math.max(clampedStart, Math.min(safeText.length, Number(end) || clampedStart));
+
+  if (clampedEnd > clampedStart) {
+    return {
+      value: safeText.slice(0, clampedStart) + safeText.slice(clampedEnd),
+      cursorStart: clampedStart,
+      cursorEnd: clampedStart,
+    };
+  }
+
+  if (clampedStart === 0) {
+    return { value: safeText, cursorStart: 0, cursorEnd: 0 };
+  }
+
+  const prevChar = safeText.charCodeAt(clampedStart - 1);
+  const deleteLen =
+    clampedStart >= 2 && prevChar >= 0xdc00 && prevChar <= 0xdfff ? 2 : 1;
+  const nextPos = clampedStart - deleteLen;
+
+  return {
+    value: safeText.slice(0, nextPos) + safeText.slice(clampedStart),
+    cursorStart: nextPos,
+    cursorEnd: nextPos,
+  };
+}
+
+/**
+ * Normalisasi khusus pencarian (TIDAK untuk mengubah data tersimpan).
+ */
+export function normalizeArabicForSearch(text, ignoreHarakat = true) {
+  let out = String(text || '').toLowerCase();
+  if (ignoreHarakat) {
+    out = out.replace(ARABIC_DIACRITICS_REGEX, '');
+    out = out
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي');
+  }
+  return out.trim();
+}
+
+export function isArabicChar(ch) {
+  if (!ch) return false;
+  const code = ch.codePointAt(0);
+  return (
+    (code >= 0x0600 && code <= 0x06ff) ||
+    (code >= 0x0750 && code <= 0x077f) ||
+    (code >= 0x08a0 && code <= 0x08ff) ||
+    (code >= 0xfb50 && code <= 0xfdff) ||
+    (code >= 0xfe70 && code <= 0xfeff)
+  );
+}
+
+export function countWordsArabic(text) {
+  const cleaned = String(text || '').trim();
+  if (!cleaned) return 0;
+  return cleaned.split(/\s+/).filter(Boolean).length;
+}
+
+export function countHarakat(text) {
+  const matches = String(text || '').match(ARABIC_DIACRITICS_REGEX);
+  return matches ? matches.length : 0;
+}
+
+/**
+ * Memeriksa kemungkinan ketidaksesuaian susunan harakat dasar (tanpa mengubah teks).
+ */
+export function inspectArabicSequence(text) {
+  const str = String(text || '');
+  const warnings = [];
+  const marks = /^[\u064B-\u0652\u0670]/;
+  if (marks.test(str)) {
+    warnings.push('Teks dimulai dengan harakat tanpa huruf dasar.');
+  }
+  const doubleVowel = /[\u064B-\u0650\u0652]{2,}/g;
+  if (doubleVowel.test(str)) {
+    warnings.push('Ditemukan beberapa harakat berurutan tanpa shaddah di antara keduanya.');
+  }
+  return {
+    valid: warnings.length === 0,
+    warnings,
+    harakatCount: countHarakat(str),
+    wordCount: countWordsArabic(str),
+    charCount: [...str].length,
+  };
+}
