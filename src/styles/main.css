@@ -543,6 +543,150 @@
   font-weight: 500;
 }
 
+/* Mode Fullscreen Arabic Editor (bebas gangguan, tanpa header/nav/kolom form) */
+body.editor-fullscreen .app-header,
+body.editor-fullscreen .nav-mobile {
+  display: none !important;
+}
+body.editor-fullscreen .app-main {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+body.editor-fullscreen .toast-container {
+  bottom: 1rem;
+}
+
+.ed-fullscreen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+  background-color: var(--color-surface);
+  overflow: hidden;
+  padding-top: var(--safe-top);
+}
+.ed-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 46px;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-header-bg);
+  flex-shrink: 0;
+}
+.ed-topbar__btn {
+  height: 32px;
+  min-width: 34px;
+  padding: 0 0.45rem;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background-color: var(--color-surface-muted);
+}
+.ed-topbar__btn--floating {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-primary-strong);
+  background-color: var(--color-primary-soft);
+}
+.ed-topbar__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+.ed-topbar__title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-topbar__status {
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+}
+.ed-topbar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.ed-topbar__save {
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.ed-canvas {
+  flex: 1 1 auto;
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 0.85rem 1rem;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  direction: rtl;
+  unicode-bidi: isolate;
+  overflow-y: auto;
+}
+.ed-statusbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2px 0.75rem;
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  flex-shrink: 0;
+}
+.vkb-dock--flush {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  padding-bottom: var(--safe-bottom);
+  flex-shrink: 0;
+}
+
+/* Floating settings sheet */
+.ed-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(16, 23, 21, 0.38);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 52px 0.6rem 0.6rem;
+}
+.ed-sheet {
+  width: min(94vw, 390px);
+  max-height: calc(100dvh - 68px);
+  overflow-y: auto;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.95rem;
+  box-shadow: var(--shadow-md);
+}
+.ed-sheet--wide {
+  width: min(95vw, 560px);
+}
+
 /* Manuskrip & preview */
 .ms-grid { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
 .ms-img {

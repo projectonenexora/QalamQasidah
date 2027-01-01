@@ -100,6 +100,9 @@ export async function mountApp(rootElement) {
   };
 
   const render = async ({ route, params }) => {
+    if (route !== 'editor') {
+      document.body.classList.remove('editor-fullscreen');
+    }
     rootElement.innerHTML = `
       <div class="app-shell">
         ${renderHeader(route, currentNetwork)}
