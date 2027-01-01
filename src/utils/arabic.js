@@ -5,27 +5,27 @@
  */
 
 export const ARABIC_HARAKAT = [
-  { id: 'fathah', char: '\u064E', label: 'Fathah', hint: 'ـَ' },
-  { id: 'kasrah', char: '\u0650', label: 'Kasrah', hint: 'ـِ' },
-  { id: 'dammah', char: '\u064F', label: 'Dammah', hint: 'ـُ' },
-  { id: 'sukun', char: '\u0652', label: 'Sukun', hint: 'ـْ' },
-  { id: 'shaddah', char: '\u0651', label: 'Shaddah', hint: 'ـّ' },
-  { id: 'tanwin_fathah', char: '\u064B', label: 'Tanwin Fathah', hint: 'ـً' },
-  { id: 'tanwin_kasrah', char: '\u064D', label: 'Tanwin Kasrah', hint: 'ـٍ' },
-  { id: 'tanwin_dammah', char: '\u064C', label: 'Tanwin Dammah', hint: 'ـٌ' },
-  { id: 'maddah', char: '\u0653', label: 'Maddah', hint: 'ـٓ' },
-  { id: 'superscript_alif', char: '\u0670', label: 'Alif Khanjariyah', hint: 'ـٰ' },
+  { id: 'fathah', char: '\u064E', label: 'Fathah', short: 'Fathah', hint: 'ـَ' },
+  { id: 'kasrah', char: '\u0650', label: 'Kasrah', short: 'Kasrah', hint: 'ـِ' },
+  { id: 'dammah', char: '\u064F', label: 'Dammah', short: 'Dammah', hint: 'ـُ' },
+  { id: 'sukun', char: '\u0652', label: 'Sukun', short: 'Sukun', hint: 'ـْ' },
+  { id: 'shaddah', char: '\u0651', label: 'Shaddah', short: 'Shaddah', hint: 'ـّ' },
+  { id: 'tanwin_fathah', char: '\u064B', label: 'Tanwin Fathah', short: 'Fathatain', hint: 'ـً' },
+  { id: 'tanwin_kasrah', char: '\u064D', label: 'Tanwin Kasrah', short: 'Kasratain', hint: 'ـٍ' },
+  { id: 'tanwin_dammah', char: '\u064C', label: 'Tanwin Dammah', short: 'Dammatain', hint: 'ـٌ' },
+  { id: 'maddah', char: '\u0653', label: 'Maddah', short: 'Maddah', hint: 'ـٓ' },
+  { id: 'superscript_alif', char: '\u0670', label: 'Alif Khanjariyah', short: 'Alif', hint: 'ـٰ' },
 ];
 
 export const ARABIC_PUNCTUATION = [
-  { id: 'comma', char: '\u060C', label: 'Koma Arab' },
-  { id: 'semicolon', char: '\u061B', label: 'Titik Koma Arab' },
-  { id: 'question', char: '\u061F', label: 'Tanya Arab' },
-  { id: 'ayah_orn', char: '\u06DD', label: 'Penanda Ayat' },
-  { id: 'open_paren', char: '\uFD3E', label: 'Kurung Ornamen Buka' },
-  { id: 'close_paren', char: '\uFD3F', label: 'Kurung Ornamen Tutup' },
-  { id: 'star', char: '\u06DE', label: 'Rub el Hizb' },
-  { id: 'tatweel', char: '\u0640', label: 'Tatweel' },
+  { id: 'comma', char: '\u060C', label: 'Koma Arab', short: 'Koma' },
+  { id: 'semicolon', char: '\u061B', label: 'Titik Koma Arab', short: 'T.Koma' },
+  { id: 'question', char: '\u061F', label: 'Tanya Arab', short: 'Tanya' },
+  { id: 'ayah_orn', char: '\u06DD', label: 'Penanda Ayat', short: 'Ayat' },
+  { id: 'open_paren', char: '\uFD3E', label: 'Kurung Ornamen Buka', short: 'Buka' },
+  { id: 'close_paren', char: '\uFD3F', label: 'Kurung Ornamen Tutup', short: 'Tutup' },
+  { id: 'star', char: '\u06DE', label: 'Rub el Hizb', short: 'Rub' },
+  { id: 'tatweel', char: '\u0640', label: 'Tatweel', short: 'Tatweel' },
 ];
 
 export const ARABIC_VIRTUAL_KEYS = [

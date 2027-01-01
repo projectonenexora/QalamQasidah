@@ -211,7 +211,7 @@ export async function renderEditorView(container, params) {
       (h) => `
         <button type="button" class="harakat-btn" data-insert="${escapeHtml(h.char)}" title="${escapeHtml(h.label)}">
           <span lang="ar">${escapeHtml(h.hint)}</span>
-          <small>${escapeHtml(h.label.split(' ')[0])}</small>
+          <small>${escapeHtml(h.short || h.label)}</small>
         </button>
       `
     ).join('');
@@ -220,23 +220,35 @@ export async function renderEditorView(container, params) {
       (p) => `
         <button type="button" class="harakat-btn" data-insert="${escapeHtml(p.char)}" title="${escapeHtml(p.label)}">
           <span lang="ar">${escapeHtml(p.char)}</span>
-          <small>${escapeHtml(p.label.split(' ')[0])}</small>
+          <small>${escapeHtml(p.short || p.label)}</small>
         </button>
       `
     ).join('');
 
-    const vkbRows = ARABIC_VIRTUAL_KEYS.map(
-      (row) => `
-        <div class="vkb__row">
-          ${row
-            .map(
-              (k) =>
-                `<button type="button" class="vkb__key ${k === ' ' ? 'vkb__key--wide' : ''}" data-insert="${escapeHtml(k)}">${k === ' ' ? 'Spasi' : escapeHtml(k)}</button>`
-            )
-            .join('')}
-        </div>
-      `
-    ).join('');
+    const vkbRows = ARABIC_VIRTUAL_KEYS.slice(0, 3)
+      .map(
+        (row) => `
+          <div class="vkb__row">
+            ${row
+              .map(
+                (k) =>
+                  `<button type="button" class="vkb__key" data-insert="${escapeHtml(k)}">${escapeHtml(k)}</button>`
+              )
+              .join('')}
+          </div>
+        `
+      )
+      .join('');
+    const vkbExtraRow = `
+      <div class="vkb__row">
+        ${['أ', 'إ', 'آ', 'گ', 'چ', 'پ', 'ڤ', '،', '؛', '؟']
+          .map(
+            (k) =>
+              `<button type="button" class="vkb__key" data-insert="${escapeHtml(k)}">${escapeHtml(k)}</button>`
+          )
+          .join('')}
+      </div>
+    `;
 
     container.innerHTML = `
       <section class="view" aria-labelledby="editor-title">
@@ -336,7 +348,7 @@ export async function renderEditorView(container, params) {
               </div>
 
               ${
-                keyboardMode === 'arabic' || keyboardMode === 'virtual'
+                keyboardMode === 'arabic'
                   ? `
                     <div class="harakat-bar" aria-label="Toolbar Harakat dan Tanda Baca Arab">
                       ${harakatButtons}
@@ -348,7 +360,7 @@ export async function renderEditorView(container, params) {
 
               <textarea
                 id="ed-textarea"
-                class="arabic-editor-area"
+                class="arabic-editor-area ${keyboardMode === 'virtual' ? 'arabic-editor-area--compact' : ''}"
                 dir="${keyboardMode === 'standard' ? 'ltr' : 'rtl'}"
                 lang="${keyboardMode === 'standard' ? 'id' : 'ar'}"
                 inputmode="${keyboardMode === 'virtual' ? 'none' : 'text'}"
@@ -357,7 +369,7 @@ export async function renderEditorView(container, params) {
                 style="font-family:${cssFont};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};"
               >${escapeHtml(doc.content || '')}</textarea>
 
-              <div class="row row--between" style="font-size:0.8rem;color:var(--color-text-muted);">
+              <div class="row row--between" style="font-size:0.78rem;color:var(--color-text-muted);margin-top:-0.35rem;">
                 <span id="ed-stats"></span>
                 <span id="ed-unicode-warn" style="color:var(--color-accent);display:none;"></span>
               </div>
@@ -365,11 +377,19 @@ export async function renderEditorView(container, params) {
               ${
                 keyboardMode === 'virtual'
                   ? `
-                    <div class="vkb" aria-label="Keyboard Virtual Arab">
-                      ${vkbRows}
-                      <div class="vkb__row">
-                        <button type="button" class="vkb__key vkb__key--wide" id="vkb-enter">Baris Baru</button>
-                        <button type="button" class="vkb__key vkb__key--wide" id="vkb-backspace">Hapus</button>
+                    <div class="vkb-dock" aria-label="Keyboard Virtual Arab dan Harakat">
+                      <div class="harakat-bar harakat-bar--compact" aria-label="Toolbar Harakat dan Tanda Baca Arab">
+                        ${harakatButtons}
+                        ${punctButtons}
+                      </div>
+                      <div class="vkb">
+                        ${vkbRows}
+                        ${vkbExtraRow}
+                        <div class="vkb__row vkb__row--bottom">
+                          <button type="button" class="vkb__key vkb__key--action" id="vkb-backspace" aria-label="Hapus">⌫</button>
+                          <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi</button>
+                          <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
+                        </div>
                       </div>
                     </div>
                   `

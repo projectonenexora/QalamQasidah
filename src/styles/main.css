@@ -378,36 +378,55 @@
   border-radius: var(--radius-md);
 }
 .harakat-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  padding: 0.65rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 3px;
+  padding: 5px;
   background-color: var(--color-surface-muted);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
+}
+.harakat-bar--compact {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background-color: var(--color-surface-muted);
 }
 .harakat-btn {
-  min-width: 44px;
-  height: 42px;
-  padding: 0 0.55rem;
-  border-radius: var(--radius-sm);
+  min-width: 0;
+  height: 38px;
+  padding: 2px 1px;
+  border-radius: 6px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   color: var(--color-text);
-  font-size: 1.2rem;
-  display: inline-flex;
+  font-size: 1.05rem;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   line-height: 1;
 }
-.harakat-btn small { font-size: 0.56rem; color: var(--color-text-muted); margin-top: 2px; font-family: var(--font-sans); }
-.harakat-btn:hover { border-color: var(--color-primary); background-color: var(--color-primary-soft); }
+.harakat-btn small {
+  font-size: 0.48rem;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.harakat-btn:hover,
+.harakat-btn:active { border-color: var(--color-primary); background-color: var(--color-primary-soft); }
 
 .arabic-editor-area {
   width: 100%;
-  min-height: 300px;
-  padding: 1.15rem;
+  min-height: 260px;
+  padding: 1rem;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--color-border);
   background-color: var(--color-surface);
@@ -416,6 +435,9 @@
   unicode-bidi: isolate;
   resize: vertical;
   box-shadow: var(--shadow-sm);
+}
+.arabic-editor-area--compact {
+  min-height: 180px;
 }
 .arabic-editor-area:focus {
   outline: none;
@@ -434,30 +456,62 @@
   white-space: pre-wrap;
 }
 
+.vkb-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--color-surface-muted);
+  box-shadow: var(--shadow-sm);
+}
+
 .vkb {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.65rem;
+  gap: 4px;
+  padding: 4px;
   background-color: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
   direction: rtl;
 }
-.vkb__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; }
+.vkb__row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  width: 100%;
+}
 .vkb__key {
-  min-width: 34px;
+  flex: 1 1 0;
+  min-width: 0;
   height: 40px;
-  padding: 0 0.45rem;
-  border-radius: 8px;
+  padding: 0 1px;
+  border-radius: 6px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   color: var(--color-text);
   font-size: 1.15rem;
-  font-family: "Traditional Arabic", "Amiri", sans-serif;
+  font-family: "Traditional Arabic", "Amiri", system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .vkb__key:active { background-color: var(--color-primary-soft); transform: scale(0.95); }
-.vkb__key--wide { min-width: 78px; font-family: var(--font-sans); font-size: 0.8rem; }
+.vkb__key--action {
+  flex: 0 0 54px;
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 600;
+  background-color: var(--color-surface);
+}
+.vkb__key--space {
+  flex: 1 1 auto;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
 
 /* Manuskrip & preview */
 .ms-grid { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
