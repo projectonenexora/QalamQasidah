@@ -1,15 +1,79 @@
 /**
- * Layanan registrasi Service Worker & manajemen pembaruan PWA (QASIDAH STUDIO).
+ * Layanan registrasi Service Worker, manajemen pembaruan PWA, dan prompt instalasi.
  * - Hanya mendaftarkan Service Worker pada mode production (import.meta.env.PROD).
  * - Tidak pernah memaksa reload saat pengguna sedang bekerja.
- * - Menyediakan callback notifikasi update agar pengguna memegang kendali penuh.
+ * - Mendukung beforeinstallprompt agar aplikasi mudah dipasang di Android/Desktop.
  */
+
+import { logEvent } from './logger.js';
+
+let deferredInstallPrompt = null;
+let isAppInstalled = false;
+const installListeners = new Set();
 
 export function isServiceWorkerSupported() {
   return typeof window !== 'undefined' && 'serviceWorker' in navigator;
 }
 
+export function getInstallState() {
+  const standalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.navigator?.standalone === true);
+  return {
+    installed: isAppInstalled || Boolean(standalone),
+    canInstall: Boolean(deferredInstallPrompt),
+  };
+}
+
+function notifyInstallListeners() {
+  const state = getInstallState();
+  for (const fn of installListeners) {
+    try {
+      fn(state);
+    } catch {
+      // Abaikan error dari listener UI
+    }
+  }
+}
+
+export function onInstallStateChange(handler) {
+  if (typeof handler !== 'function') return () => {};
+  installListeners.add(handler);
+  return () => installListeners.delete(handler);
+}
+
+export async function promptInstall() {
+  if (!deferredInstallPrompt) return { outcome: 'unavailable' };
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  promptEvent.prompt();
+  const choice = await promptEvent.userChoice;
+  if (choice.outcome === 'accepted') {
+    isAppInstalled = true;
+  }
+  notifyInstallListeners();
+  return choice;
+}
+
+export function initInstallPrompt() {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    notifyInstallListeners();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    isAppInstalled = true;
+    logEvent('info', 'pwa', 'Aplikasi PWA berhasil dipasang di perangkat.');
+    notifyInstallListeners();
+  });
+}
+
 export function registerPWA({ onUpdateAvailable } = {}) {
+  initInstallPrompt();
+
   if (!isServiceWorkerSupported()) {
     return { registered: false, reason: 'Service Worker tidak didukung di browser ini.' };
   }
@@ -61,7 +125,7 @@ export function registerPWA({ onUpdateAvailable } = {}) {
         });
       })
       .catch((error) => {
-        console.warn('Registrasi Service Worker gagal:', error);
+        logEvent('warn', 'pwa.register', 'Registrasi Service Worker gagal.', error?.message);
       });
   });
 
