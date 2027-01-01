@@ -20,6 +20,8 @@ import {
   ARABIC_HARAKAT,
   ARABIC_PUNCTUATION,
   ARABIC_VIRTUAL_KEYS,
+  ARABIC_QWERTY_KEYS,
+  ARABIC_QWERTY_SHIFT_KEYS,
   insertAtCursor,
   backspaceAtCursor,
   inspectArabicSequence,
@@ -59,6 +61,8 @@ export async function renderEditorView(container, params) {
 
   let activeTab = 'write'; // 'write' | 'preview' | 'revisions' | 'pdf'
   let keyboardMode = settings.defaultKeyboard || 'arabic';
+  let vkbLayout = 'qwerty'; // 'qwerty' | 'arabic101'
+  let vkbShift = false;
   let fontId = settings.defaultFont || 'naskh';
   let fontSize = Number(settings.fontSize) || 28;
   let lineHeight = Number(settings.lineHeight) || 2.1;
@@ -225,30 +229,73 @@ export async function renderEditorView(container, params) {
       `
     ).join('');
 
-    const vkbRows = ARABIC_VIRTUAL_KEYS.slice(0, 3)
-      .map(
-        (row) => `
-          <div class="vkb__row">
-            ${row
-              .map(
-                (k) =>
-                  `<button type="button" class="vkb__key" data-insert="${escapeHtml(k)}">${escapeHtml(k)}</button>`
-              )
-              .join('')}
-          </div>
-        `
-      )
-      .join('');
-    const vkbExtraRow = `
-      <div class="vkb__row">
-        ${['أ', 'إ', 'آ', 'گ', 'چ', 'پ', 'ڤ', '،', '؛', '؟']
+    const renderVkbKeysHtml = () => {
+      if (vkbLayout === 'qwerty') {
+        const rows = vkbShift ? ARABIC_QWERTY_SHIFT_KEYS : ARABIC_QWERTY_KEYS;
+        const r0 = `<div class="vkb__row vkb__row--ltr">${rows[0]
           .map(
-            (k) =>
-              `<button type="button" class="vkb__key" data-insert="${escapeHtml(k)}">${escapeHtml(k)}</button>`
+            (item) =>
+              `<button type="button" class="vkb__key vkb__key--hint" data-insert="${escapeHtml(item.k)}"><span class="vkb__hint">${escapeHtml(item.h)}</span><span>${escapeHtml(item.k)}</span></button>`
           )
-          .join('')}
-      </div>
-    `;
+          .join('')}</div>`;
+        const r1 = `<div class="vkb__row vkb__row--ltr vkb__row--indent">${rows[1]
+          .map(
+            (item) =>
+              `<button type="button" class="vkb__key vkb__key--hint" data-insert="${escapeHtml(item.k)}"><span class="vkb__hint">${escapeHtml(item.h)}</span><span>${escapeHtml(item.k)}</span></button>`
+          )
+          .join('')}</div>`;
+        const r2 = `<div class="vkb__row vkb__row--ltr">
+          <button type="button" class="vkb__key vkb__key--action ${vkbShift ? 'vkb__key--active' : ''}" id="vkb-shift" aria-label="Shift">⇧</button>
+          ${rows[2]
+            .map(
+              (item) =>
+                `<button type="button" class="vkb__key vkb__key--hint" data-insert="${escapeHtml(item.k)}"><span class="vkb__hint">${escapeHtml(item.h)}</span><span>${escapeHtml(item.k)}</span></button>`
+            )
+            .join('')}
+          <button type="button" class="vkb__key vkb__key--action" id="vkb-backspace" aria-label="Hapus">⌫</button>
+        </div>`;
+        const r3 = `<div class="vkb__row vkb__row--ltr">
+          <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">101</button>
+          <button type="button" class="vkb__key vkb__key--punct" data-insert="،">،</button>
+          <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (QWERTY)</button>
+          <button type="button" class="vkb__key vkb__key--punct" data-insert="؟">؟</button>
+          <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
+        </div>`;
+        return r0 + r1 + r2 + r3;
+      }
+
+      const stdRows = ARABIC_VIRTUAL_KEYS.slice(0, 3)
+        .map(
+          (row) => `
+            <div class="vkb__row">
+              ${row
+                .map(
+                  (k) =>
+                    `<button type="button" class="vkb__key" data-insert="${escapeHtml(k)}">${escapeHtml(k)}</button>`
+                )
+                .join('')}
+            </div>
+          `
+        )
+        .join('');
+      const extraRow = `
+        <div class="vkb__row">
+          ${['أ', 'إ', 'آ', 'گ', 'چ', 'پ', 'ڤ', '،', '؛', '؟']
+            .map(
+              (k) =>
+                `<button type="button" class="vkb__key" data-insert="${escapeHtml(k)}">${escapeHtml(k)}</button>`
+            )
+            .join('')}
+        </div>
+      `;
+      const bottom = `<div class="vkb__row">
+        <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">QW</button>
+        <button type="button" class="vkb__key vkb__key--action" id="vkb-backspace" aria-label="Hapus">⌫</button>
+        <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (101)</button>
+        <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
+      </div>`;
+      return stdRows + extraRow + bottom;
+    };
 
     container.innerHTML = `
       <section class="view" aria-labelledby="editor-title">
@@ -383,13 +430,7 @@ export async function renderEditorView(container, params) {
                         ${punctButtons}
                       </div>
                       <div class="vkb">
-                        ${vkbRows}
-                        ${vkbExtraRow}
-                        <div class="vkb__row vkb__row--bottom">
-                          <button type="button" class="vkb__key vkb__key--action" id="vkb-backspace" aria-label="Hapus">⌫</button>
-                          <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi</button>
-                          <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
-                        </div>
+                        ${renderVkbKeysHtml()}
                       </div>
                     </div>
                   `
@@ -583,6 +624,17 @@ export async function renderEditorView(container, params) {
     });
     container.querySelector('#vkb-enter')?.addEventListener('click', () => handleInsert('\n'));
     container.querySelector('#vkb-backspace')?.addEventListener('click', handleBackspace);
+    container.querySelector('#vkb-shift')?.addEventListener('click', () => {
+      if (area) doc.content = area.value;
+      vkbShift = !vkbShift;
+      render();
+    });
+    container.querySelector('#vkb-layout-toggle')?.addEventListener('click', () => {
+      if (area) doc.content = area.value;
+      vkbLayout = vkbLayout === 'qwerty' ? 'arabic101' : 'qwerty';
+      vkbShift = false;
+      render();
+    });
 
     container.querySelectorAll('[data-restore-rev]').forEach((btn) => {
       btn.addEventListener('click', async () => {

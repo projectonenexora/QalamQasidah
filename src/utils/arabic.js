@@ -35,6 +35,41 @@ export const ARABIC_VIRTUAL_KEYS = [
   ['أ', 'إ', 'آ', 'گ', 'چ', 'پ', 'ڤ', ' ', '،', '؛', '؟'],
 ];
 
+// Susunan Virtual Keyboard Arab mengikuti posisi QWERTY standar (fonetik)
+export const ARABIC_QWERTY_KEYS = [
+  [
+    { k: 'ق', h: 'Q' }, { k: 'و', h: 'W' }, { k: 'ة', h: 'E' }, { k: 'ر', h: 'R' },
+    { k: 'ت', h: 'T' }, { k: 'ي', h: 'Y' }, { k: 'أ', h: 'U' }, { k: 'إ', h: 'I' },
+    { k: 'ؤ', h: 'O' }, { k: 'ش', h: 'P' },
+  ],
+  [
+    { k: 'ا', h: 'A' }, { k: 'س', h: 'S' }, { k: 'د', h: 'D' }, { k: 'ف', h: 'F' },
+    { k: 'غ', h: 'G' }, { k: 'ح', h: 'H' }, { k: 'ج', h: 'J' }, { k: 'ك', h: 'K' },
+    { k: 'ل', h: 'L' },
+  ],
+  [
+    { k: 'ز', h: 'Z' }, { k: 'خ', h: 'X' }, { k: 'ث', h: 'C' }, { k: 'ذ', h: 'V' },
+    { k: 'ب', h: 'B' }, { k: 'ن', h: 'N' }, { k: 'م', h: 'M' },
+  ],
+];
+
+export const ARABIC_QWERTY_SHIFT_KEYS = [
+  [
+    { k: 'ق', h: 'Q' }, { k: 'و', h: 'W' }, { k: 'ع', h: 'E' }, { k: 'ر', h: 'R' },
+    { k: 'ط', h: 'T' }, { k: 'ى', h: 'Y' }, { k: 'ئ', h: 'U' }, { k: 'ء', h: 'I' },
+    { k: 'ؤ', h: 'O' }, { k: 'پ', h: 'P' },
+  ],
+  [
+    { k: 'آ', h: 'A' }, { k: 'ص', h: 'S' }, { k: 'ض', h: 'D' }, { k: 'ف', h: 'F' },
+    { k: 'گ', h: 'G' }, { k: 'ه', h: 'H' }, { k: 'چ', h: 'J' }, { k: 'ك', h: 'K' },
+    { k: 'لا', h: 'L' },
+  ],
+  [
+    { k: 'ظ', h: 'Z' }, { k: 'خ', h: 'X' }, { k: 'ع', h: 'C' }, { k: 'ڤ', h: 'V' },
+    { k: 'ب', h: 'B' }, { k: 'ن', h: 'N' }, { k: 'م', h: 'M' },
+  ],
+];
+
 // Rentang diakritik Arab (harakat + tanda baca bacaan) — hanya untuk fungsi pencarian.
 const ARABIC_DIACRITICS_REGEX = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 
