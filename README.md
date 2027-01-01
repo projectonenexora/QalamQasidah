@@ -1,15 +1,17 @@
 # QASIDAH STUDIO
 
-Inisialisasi proyek **QASIDAH STUDIO** (Greenfield Project) dengan pendekatan **offline-first**, arsitektur modular berbasis **HTML5, CSS3, JavaScript ES Modules, Vite**, dan kesiapan **Capacitor Android**.
+Aplikasi **QASIDAH STUDIO** dengan pendekatan **Progressive Web App (PWA) Android-first**, **offline-first**, ringan, dan modular berbasis **HTML5, CSS3, JavaScript ES Modules, dan Vite**.
 
-## Ketentuan Utama
+## Arah & Ketentuan Utama (DEC-15)
 
-- **Platform prioritas**: Android (melalui Capacitor).
-- **Platform sekunder**: Web browser.
+- **Target utama**: Penggunaan pribadi dan kelompok kecil (bukan produk komersial).
+- **Platform prioritas**: PWA di browser Android (Chrome / Edge / browser berbasis Chromium).
+- **Platform sekunder**: Web desktop.
 - **Bahasa antarmuka**: Bahasa Indonesia.
-- **Arsitektur**: Modular dan mudah dikembangkan.
-- **Penyimpanan**: Lokal di perangkat menggunakan IndexedDB (offline-first).
+- **Arsitektur**: Modular, ringan, tanpa framework besar.
+- **Penyimpanan**: Lokal di perangkat menggunakan **IndexedDB** (belum diimplementasikan pada tahap ini).
 - **Backend / Cloud**: Tidak digunakan pada tahap awal.
+- **Keputusan tetap berlaku**: Gate 1, Gate 2, DEC-12, DEC-13, dan DEC-15.
 
 ## Struktur Folder
 
@@ -30,7 +32,7 @@ QASIDAH-STUDIO/
 │   │       ├── typography/   # Kerangka tipografi Arab (belum diimplementasikan)
 │   │       ├── workspace/    # Kerangka ruang kerja (belum diimplementasikan)
 │   │       └── storage/      # Kerangka penyimpanan modul (belum diimplementasikan)
-│   ├── services/         # Layanan inti (mis. fondasi IndexedDB)
+│   ├── services/         # Layanan inti (fondasi cek ketersediaan IndexedDB)
 │   ├── styles/           # Gaya CSS modular dan tema antarmuka
 │   └── utils/            # Utilitas umum
 ├── public/
@@ -40,7 +42,6 @@ QASIDAH-STUDIO/
 │   ├── unit/             # Pengujian unit
 │   ├── integration/      # Pengujian integrasi
 │   └── acceptance/       # Pengujian penerimaan
-├── capacitor.config.json
 ├── index.html
 ├── package.json
 └── vite.config.js
@@ -48,27 +49,13 @@ QASIDAH-STUDIO/
 
 ## Prasyarat
 
-- Node.js `>=24.0.0` (terverifikasi pada `v26.15.1`).
+- Node.js `>=20.19.0` atau `>=22.12.0` (terverifikasi pada `v26.15.1`).
 - npm `>=10` (terverifikasi pada `11.21.3`).
 - Git untuk version control.
 
-### Persiapan Lingkungan Android (Belum Terpasang di Mesin Saat Ini)
-
-Platform Android (`android/`) **belum ditambahkan** pada proyek ini. Sebelum menjalankan `npm run cap:add`, siapkan komponen berikut agar sesuai dengan kebutuhan **Capacitor 9.2.1**:
-
-- **JDK 21 LTS** (`sourceCompatibility` & `targetCompatibility` = `JavaVersion.VERSION_21`).
-- **Android Studio** (versi terbaru yang mendukung API 37).
-- **Android SDK**:
-  - `compileSdk`: **37**
-  - `minSdkVersion`: **26** (Android 8.0)
-- **Environment variables Windows**:
-  - `JAVA_HOME` mengarah ke folder instalasi JDK 21 LTS.
-  - `ANDROID_HOME` (atau `ANDROID_SDK_ROOT`) mengarah ke lokasi Android SDK (umumnya `%LOCALAPPDATA%\Android\Sdk`).
-  - Tambahkan `%JAVA_HOME%\bin` dan `%ANDROID_HOME%\platform-tools` ke `PATH`.
-
 ## Catatan Versi Build Tool
 
-Proyek ini menggunakan **`vite@7.3.8`** (bukan `vite@8.x`). Pada pengujian awal di lingkungan Windows dengan Node.js `v26.15.1`, `vite@8.4.6` gagal saat build karena native binding `@rolldown/binding-win32-x64-msvc` tidak terpasang otomatis oleh npm. `vite@7.3.8` dipilih karena stabil, kompatibel penuh dengan Node.js `v26.15.1`, dan berhasil membangun proyek tanpa error.
+Proyek ini menggunakan **`vite@7.3.8`** (bukan `vite@8.x`). Pada pengujian awal di lingkungan Windows dengan Node.js `v26.15.1`, `vite@8.4.6` gagal saat build karena native binding `@rolldown/binding-win32-x64-msvc` tidak terpasang otomatis oleh npm. `vite@7.3.8` dipilih karena stabil, ringan, kompatibel penuh dengan Node.js `v26.15.1`, dan berhasil membangun proyek tanpa error.
 
 ## Perintah Menjalankan Proyek
 
@@ -92,19 +79,21 @@ Proyek ini menggunakan **`vite@7.3.8`** (bukan `vite@8.x`). Pada pengujian awal 
    npm run preview
    ```
 
-5. **Integrasi Android dengan Capacitor** (hanya setelah JDK 21, Android Studio, dan Android SDK siap):
-   ```bash
-   npm run cap:add    # Menambahkan folder platform android/
-   npm run build      # Membangun aset web ke dist/
-   npm run cap:sync   # Menyinkronkan dist/ ke proyek Android
-   npm run cap:open   # Membuka proyek di Android Studio
-   ```
-
 > Catatan: Pada Windows PowerShell dengan *Execution Policy* yang membatasi skrip `.ps1`, gunakan `npm.cmd` dan `npx.cmd` sebagai pengganti `npm` dan `npx`.
+
+## Instalasi PWA di Browser Android
+
+Setelah tahap **PWA-2** (Web App Manifest, ikon installable, dan Service Worker) selesai diimplementasikan dan aplikasi disajikan melalui `HTTPS` (atau `localhost`):
+
+1. Buka alamat aplikasi menggunakan **Google Chrome** di perangkat Android.
+2. Ketuk menu titik tiga (`⋮`) di pojok kanan atas.
+3. Pilih **Instal aplikasi** (*Install app*) atau **Tambahkan ke layar utama** (*Add to Home screen*).
+4. Konfirmasi pemasangan. Ikon **QASIDAH STUDIO** akan muncul di layar utama dan terbuka dalam mode aplikasi (*standalone*).
 
 ## Status Tahap Saat Ini
 
-Proyek berada pada tahap **Project Initialization (pasca-remediasi)**. Halaman awal, navigasi responsif, struktur folder modular, konfigurasi Vite (`7.3.8`), konfigurasi Capacitor (`9.2.1`), dan Git telah disiapkan.
+Proyek berada pada tahap **PWA-1 — Project Cleanup** di branch `feature/pwa-transition` (di atas baseline commit `c9cfeaf`).
+- Ketergantungan Android Native (**Capacitor**) telah dibersihkan.
 - Dukungan API `IndexedDB` terdeteksi di browser, namun **database aplikasi belum diimplementasikan**.
-- Platform **Android** belum ditambahkan hingga lingkungan Android lokal siap.
+- **Web App Manifest** dan **Service Worker** akan ditambahkan pada tahap **PWA-2** setelah persetujuan owner.
 - Implementasi fitur **Arabic Editor** belum dimulai dan menunggu peninjauan owner.

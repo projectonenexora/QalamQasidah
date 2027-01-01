@@ -41,7 +41,7 @@ export function renderHeader(activeRoute) {
           <img src="/assets/logo.svg" alt="" class="brand__logo" width="38" height="38" />
           <span class="brand__text">
             <span class="brand__name">QASIDAH STUDIO</span>
-            <span class="brand__sub">Offline-First &middot; Android &amp; Web</span>
+            <span class="brand__sub">Offline-First &middot; PWA Android-First</span>
           </span>
         </a>
         <nav class="nav-desktop" aria-label="Navigasi utama">

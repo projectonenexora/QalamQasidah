@@ -43,8 +43,8 @@ export function renderBerandaView() {
         <p class="hero__eyebrow">Inisialisasi Proyek &middot; v0.1.0</p>
         <h1 id="beranda-title" class="hero__title">QASIDAH STUDIO</h1>
         <p class="hero__subtitle">
-          Fondasi aplikasi offline-first dengan arsitektur modular untuk Android sebagai
-          platform prioritas dan Web sebagai platform sekunder.
+          Fondasi aplikasi Progressive Web App (PWA) offline-first dengan arsitektur modular
+          untuk Android sebagai prioritas utama dan Web sebagai platform sekunder.
         </p>
         <div class="hero__actions">
           <a href="#/modul" class="btn btn--light">Lihat Struktur Modul</a>
@@ -55,9 +55,9 @@ export function renderBerandaView() {
       <div class="notice" role="status">
         <p class="notice__title">Tahap Saat Ini: Project Initialization</p>
         <p class="notice__body">
-          Halaman awal, navigasi responsif, konfigurasi Vite, Capacitor, dan struktur folder
-          modular telah disiapkan. Implementasi fitur Arabic Editor belum dimulai hingga tahap
-          inisialisasi selesai diperiksa.
+          Halaman awal, navigasi responsif, konfigurasi Vite, dan struktur folder modular telah
+          disiapkan dengan arah PWA Android-first (DEC-15). Implementasi fitur PWA lanjutan,
+          database IndexedDB, dan Arabic Editor belum dimulai hingga tahap ini selesai diperiksa.
         </p>
       </div>
 
@@ -69,8 +69,8 @@ export function renderBerandaView() {
       <div class="grid grid--4">
         <article class="card">
           <p class="card__label">Platform Prioritas</p>
-          <p class="card__value">Android</p>
-          <p class="card__note">Disiapkan melalui Capacitor Android. Web sebagai platform sekunder.</p>
+          <p class="card__value">PWA Android-First</p>
+          <p class="card__note">Dirancang untuk dipasang melalui browser Android. Web desktop sebagai platform sekunder.</p>
         </article>
         <article class="card">
           <p class="card__label">Mode Operasi</p>
@@ -169,8 +169,8 @@ export function renderTentangView() {
             <span class="info-row__val">Vite</span>
           </div>
           <div class="info-row">
-            <span class="info-row__key">Target Mobile</span>
-            <span class="info-row__val">Capacitor Android</span>
+            <span class="info-row__key">Target Aplikasi</span>
+            <span class="info-row__val">Progressive Web App (PWA) — Android-First</span>
           </div>
           <div class="info-row">
             <span class="info-row__key">Status IndexedDB</span>
