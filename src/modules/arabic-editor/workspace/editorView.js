@@ -157,18 +157,25 @@ export async function renderEditorView(container, params) {
       showToast('Dokumen terkunci. Buka kunci di menu Aa.', 'warn');
       return;
     }
+    const prevScrollTop = area.scrollTop;
+    const start = area.selectionStart ?? area.value.length;
+    const end = area.selectionEnd ?? start;
     pushUndo(area.value);
-    const { value, cursorStart, cursorEnd } = insertAtCursor(
-      area.value,
-      textToInsert,
-      area.selectionStart,
-      area.selectionEnd
-    );
-    area.value = value;
-    doc.content = value;
-    pushUndo(value);
-    area.focus();
-    area.setSelectionRange(cursorStart, cursorEnd);
+
+    if (typeof area.setRangeText === 'function') {
+      area.setRangeText(textToInsert, start, end, 'end');
+    } else {
+      const { value, cursorStart, cursorEnd } = insertAtCursor(area.value, textToInsert, start, end);
+      area.value = value;
+      area.setSelectionRange(cursorStart, cursorEnd);
+    }
+
+    doc.content = area.value;
+    pushUndo(area.value);
+    area.scrollTop = prevScrollTop;
+    requestAnimationFrame(() => {
+      area.scrollTop = prevScrollTop;
+    });
     updateStats();
     scheduleAutosave();
   }
@@ -176,17 +183,26 @@ export async function renderEditorView(container, params) {
   function handleBackspace() {
     const area = container.querySelector('#ed-textarea');
     if (!area || !doc || doc.locked) return;
+    const prevScrollTop = area.scrollTop;
+    const start = area.selectionStart ?? area.value.length;
+    const end = area.selectionEnd ?? start;
     pushUndo(area.value);
-    const { value, cursorStart, cursorEnd } = backspaceAtCursor(
-      area.value,
-      area.selectionStart,
-      area.selectionEnd
-    );
-    area.value = value;
-    doc.content = value;
-    pushUndo(value);
-    area.focus();
-    area.setSelectionRange(cursorStart, cursorEnd);
+
+    const { value, cursorStart, cursorEnd } = backspaceAtCursor(area.value, start, end);
+    if (typeof area.setRangeText === 'function') {
+      const delStart = end > start ? start : cursorStart;
+      area.setRangeText('', delStart, end, 'start');
+    } else {
+      area.value = value;
+      area.setSelectionRange(cursorStart, cursorEnd);
+    }
+
+    doc.content = area.value;
+    pushUndo(area.value);
+    area.scrollTop = prevScrollTop;
+    requestAnimationFrame(() => {
+      area.scrollTop = prevScrollTop;
+    });
     updateStats();
     scheduleAutosave();
   }
@@ -780,11 +796,14 @@ export async function renderEditorView(container, params) {
       renderFullscreen();
     });
 
-    // Virtual keyboard & harakat events
+    // Virtual keyboard & harakat events (preventDefault on pointerdown menjaga fokus & scroll posisi kursor)
     container.querySelectorAll('[data-insert]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => e.preventDefault());
       btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
     });
+    container.querySelector('#vkb-enter')?.addEventListener('pointerdown', (e) => e.preventDefault());
     container.querySelector('#vkb-enter')?.addEventListener('click', () => handleInsert('\n'));
+    container.querySelector('#vkb-backspace')?.addEventListener('pointerdown', (e) => e.preventDefault());
     container.querySelector('#vkb-backspace')?.addEventListener('click', handleBackspace);
     container.querySelector('#vkb-shift')?.addEventListener('click', () => {
       if (area) doc.content = area.value;
