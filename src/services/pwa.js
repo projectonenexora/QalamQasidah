@@ -105,7 +105,7 @@ export function registerPWA({ onUpdateAvailable } = {}) {
     window.location.reload();
   });
 
-  window.addEventListener('load', () => {
+  const doRegister = () => {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
       .then((registration) => {
@@ -127,7 +127,13 @@ export function registerPWA({ onUpdateAvailable } = {}) {
       .catch((error) => {
         logEvent('warn', 'pwa.register', 'Registrasi Service Worker gagal.', error?.message);
       });
-  });
+  };
+
+  if (document.readyState === 'complete') {
+    doRegister();
+  } else {
+    window.addEventListener('load', doRegister, { once: true });
+  }
 
   return { registered: true, reason: 'Registrasi Service Worker dijadwalkan pada production.' };
 }

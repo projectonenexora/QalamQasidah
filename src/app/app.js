@@ -1,21 +1,61 @@
 /**
  * Orkestrasi utama aplikasi QASIDAH STUDIO.
+ * - Menginisialisasi error logger, tema lokal, IndexedDB, PWA, dan status jaringan.
+ * - Menggunakan lazy loading (dynamic import) untuk modul berat agar app shell ringan.
  */
 
 import { renderHeader, renderMobileNav } from '../components/nav.js';
-import { renderView } from '../components/views.js';
 import { getNetworkStatus, onNetworkChange } from '../services/network.js';
 import { registerPWA } from '../services/pwa.js';
+import { initErrorLogger, logEvent } from '../services/logger.js';
+import { openDatabase } from '../services/storage.js';
+import { loadSettings, applyTheme } from '../services/settings.js';
 import { escapeHtml, qs } from '../utils/dom.js';
-import { getCurrentRoute, onRouteChange } from './router.js';
+import { parseRoute, onRouteChange } from './router.js';
 
-export function mountApp(rootElement) {
+async function loadView(route, container, params) {
+  switch (route) {
+    case 'dokumen': {
+      const { renderDocumentsView } = await import('../components/documentsView.js');
+      return renderDocumentsView(container, params);
+    }
+    case 'editor': {
+      const { renderEditorView } = await import('../modules/arabic-editor/workspace/editorView.js');
+      return renderEditorView(container, params);
+    }
+    case 'manuskrip': {
+      const { renderManuscriptsView } = await import('../components/manuscriptsView.js');
+      return renderManuscriptsView(container, params);
+    }
+    case 'pengaturan': {
+      const { renderSettingsView } = await import('../components/settingsView.js');
+      return renderSettingsView(container, params);
+    }
+    case 'beranda':
+    default: {
+      const { renderHomeView } = await import('../components/homeView.js');
+      return renderHomeView(container, params);
+    }
+  }
+}
+
+export async function mountApp(rootElement) {
   if (!rootElement) {
     throw new Error('Elemen root #app tidak ditemukan.');
   }
 
+  initErrorLogger();
+
   let currentNetwork = getNetworkStatus();
   let pendingUpdate = null;
+
+  // Inisialisasi database & tema secara aman tanpa memblokir tampilan awal
+  openDatabase()
+    .then(() => loadSettings())
+    .then((settings) => applyTheme(settings.theme))
+    .catch((err) => {
+      logEvent('error', 'app.bootstrap', 'Gagal menginisialisasi IndexedDB', err?.message);
+    });
 
   const updateNetworkChip = (status) => {
     currentNetwork = status;
@@ -59,28 +99,43 @@ export function mountApp(rootElement) {
     }
   };
 
-  const render = (route) => {
+  const render = async ({ route, params }) => {
     rootElement.innerHTML = `
       <div class="app-shell">
         ${renderHeader(route, currentNetwork)}
         ${renderUpdateBanner()}
         <main class="app-main" id="main-content">
-          ${renderView(route)}
+          <div class="empty-state">Memuat tampilan...</div>
         </main>
         ${renderMobileNav(route)}
       </div>
     `;
     bindUpdateBanner();
+
+    const mainEl = qs('#main-content', rootElement);
+    try {
+      await loadView(route, mainEl, params);
+    } catch (err) {
+      logEvent('error', `view.${route}`, err?.message || 'Gagal memuat tampilan');
+      if (mainEl) {
+        mainEl.innerHTML = `
+          <div class="notice notice--danger">
+            <p class="notice__title">Gagal memuat tampilan</p>
+            <p class="notice__body">${escapeHtml(err?.message || 'Terjadi kesalahan.')}</p>
+          </div>
+        `;
+      }
+    }
   };
 
-  render(getCurrentRoute());
+  await render(parseRoute());
   onRouteChange(render);
   onNetworkChange(updateNetworkChip);
 
   registerPWA({
     onUpdateAvailable: (update) => {
       pendingUpdate = update;
-      render(getCurrentRoute());
+      render(parseRoute());
     },
   });
 }

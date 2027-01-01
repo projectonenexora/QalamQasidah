@@ -1,5 +1,6 @@
-/* Token desain QASIDAH STUDIO (offline-first, tanpa font eksternal) */
-:root {
+/* Token desain QASIDAH STUDIO — Light & Dark Theme (offline-first) */
+:root,
+[data-theme="light"] {
   --color-bg: #F6F5F0;
   --color-surface: #FFFFFF;
   --color-surface-muted: #EFECE3;
@@ -10,15 +11,18 @@
   --color-primary-soft: #E5F0ED;
   --color-accent: #B48A3E;
   --color-accent-soft: #F6EFE0;
+  --color-danger: #B42318;
+  --color-danger-soft: #FEE4E2;
 
   --color-text: #1B2422;
   --color-text-secondary: #52605C;
-  --color-text-muted: #707D79;
+  --color-text-muted: #6C7874;
 
   --color-status-ready: #0F5C4E;
   --color-status-ready-bg: #E3F1ED;
   --color-status-pending: #8C641D;
   --color-status-pending-bg: #F7EEDB;
+  --color-header-bg: rgba(255, 255, 255, 0.94);
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -29,12 +33,40 @@
   --radius-full: 999px;
 
   --shadow-sm: 0 1px 2px rgba(27, 36, 34, 0.05);
-  --shadow-md: 0 8px 24px rgba(27, 36, 34, 0.06);
+  --shadow-md: 0 8px 24px rgba(27, 36, 34, 0.08);
 
-  --header-height: 68px;
-  --bottom-nav-height: 68px;
-  --container-max: 1040px;
+  --header-height: 64px;
+  --bottom-nav-height: 66px;
+  --container-max: 1120px;
 
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
+}
+
+[data-theme="dark"] {
+  --color-bg: #101715;
+  --color-surface: #17211E;
+  --color-surface-muted: #202D29;
+  --color-border: #2C3D38;
+
+  --color-primary: #2D9A86;
+  --color-primary-strong: #53C2AC;
+  --color-primary-soft: #1B3630;
+  --color-accent: #D9B86C;
+  --color-accent-soft: #31291A;
+  --color-danger: #F97066;
+  --color-danger-soft: #3B1F1D;
+
+  --color-text: #EAF1EF;
+  --color-text-secondary: #B8C7C3;
+  --color-text-muted: #8FA39D;
+
+  --color-status-ready: #6AD2BC;
+  --color-status-ready-bg: #18362F;
+  --color-status-pending: #E6C77E;
+  --color-status-pending-bg: #352B19;
+  --color-header-bg: rgba(23, 33, 30, 0.94);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
