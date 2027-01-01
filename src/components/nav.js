@@ -52,7 +52,7 @@ export function renderHeader(activeRoute, networkStatus = getNetworkStatus()) {
     <header class="app-header">
       <div class="app-header__inner">
         <a href="#/beranda" class="brand" aria-label="QASIDAH STUDIO Beranda">
-          <img src="/assets/logo.svg" alt="" class="brand__logo" width="36" height="36" />
+          <img src="${import.meta.env.BASE_URL}assets/logo.svg" alt="" class="brand__logo" width="36" height="36" />
           <span class="brand__text">
             <span class="brand__name">QASIDAH STUDIO</span>
             <span class="brand__sub">PWA Offline-First &middot; Arab</span>

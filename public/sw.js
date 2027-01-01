@@ -1,13 +1,13 @@
 /**
- * Service Worker vanilla JavaScript untuk QASIDAH STUDIO (PWA-2).
+ * Service Worker vanilla JavaScript untuk QASIDAH STUDIO.
+ * Mendukung baik root path ("/") maupun subpath GitHub Pages ("/QalamQasidah/").
  *
  * Strategi:
  * - Precache app shell statis saat install.
- * - Network-first untuk navigasi dokumen dengan fallback offline ke /index.html.
+ * - Network-first untuk navigasi dokumen dengan fallback offline ke index.html.
  * - Cache-first untuk aset build ber-hash dan aset statis shell.
  * - Cache versioning aman: menghapus hanya cache lama berawalan "qasidah-".
  * - Tidak menyentuh IndexedDB dan tidak meng-cache data pribadi pengguna.
- * - Pembaruan dikendalikan pengguna melalui pesan { type: 'SKIP_WAITING' }.
  */
 
 const CACHE_VERSION = 'v1';
@@ -15,13 +15,16 @@ const SHELL_CACHE = `qasidah-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `qasidah-assets-${CACHE_VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);
 
+const SCOPE_URL = new URL(self.registration.scope);
+const BASE_PATH = SCOPE_URL.pathname.endsWith('/') ? SCOPE_URL.pathname : `${SCOPE_URL.pathname}/`;
+
 const APP_SHELL_URLS = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/assets/logo.svg',
-  '/assets/icon-192.png',
-  '/assets/icon-512.png',
+  BASE_PATH,
+  `${BASE_PATH}index.html`,
+  `${BASE_PATH}manifest.webmanifest`,
+  `${BASE_PATH}assets/logo.svg`,
+  `${BASE_PATH}assets/icon-192.png`,
+  `${BASE_PATH}assets/icon-512.png`,
 ];
 
 function isCacheableResponse(response) {
@@ -37,16 +40,15 @@ function isSameOriginGet(request) {
 }
 
 function isPrivateOrDynamicPath(url) {
-  // Jangan cache endpoint API atau URL dengan query string dinamis.
-  if (url.pathname.startsWith('/api/')) return true;
+  if (url.pathname.includes('/api/')) return true;
   if (url.search && url.search.length > 0) return true;
   return false;
 }
 
 function isVersionedAsset(url) {
   return (
-    url.pathname.startsWith('/assets/') ||
-    url.pathname.startsWith('/fonts/')
+    url.pathname.startsWith(`${BASE_PATH}assets/`) ||
+    url.pathname.startsWith(`${BASE_PATH}fonts/`)
   );
 }
 
@@ -84,18 +86,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (isPrivateOrDynamicPath(url)) return;
 
-  // 1. Navigasi halaman: Network-first, fallback ke cached app shell saat offline.
+  // 1. Navigasi halaman: Network-first, fallback ke cached index.html saat offline.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (isCacheableResponse(response)) {
             const copy = response.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put('/index.html', copy));
+            caches.open(SHELL_CACHE).then((cache) => cache.put(`${BASE_PATH}index.html`, copy));
           }
           return response;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match(`${BASE_PATH}index.html`))
     );
     return;
   }
@@ -117,7 +119,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Aset app shell lain yang sudah di-precache (mis. manifest.webmanifest).
+  // 3. Aset app shell lain yang sudah di-precache.
   if (APP_SHELL_URLS.includes(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request))

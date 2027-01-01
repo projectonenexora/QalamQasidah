@@ -1,12 +1,12 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "QASIDAH STUDIO",
   "short_name": "QASIDAH",
   "description": "Aplikasi Progressive Web App (PWA) Android-first dan offline-first.",
   "lang": "id",
   "dir": "ltr",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "categories": ["productivity", "education", "utilities"],
@@ -14,13 +14,13 @@
   "background_color": "#F6F5F0",
   "icons": [
     {
-      "src": "/assets/icon-192.png",
+      "src": "./assets/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/assets/icon-512.png",
+      "src": "./assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

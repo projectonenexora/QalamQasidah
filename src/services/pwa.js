@@ -106,8 +106,9 @@ export function registerPWA({ onUpdateAvailable } = {}) {
   });
 
   const doRegister = () => {
+    const baseUrl = import.meta.env.BASE_URL || '/';
     navigator.serviceWorker
-      .register('/sw.js', { scope: '/' })
+      .register(`${baseUrl}sw.js`, { scope: baseUrl })
       .then((registration) => {
         if (registration.waiting && navigator.serviceWorker.controller) {
           notifyWaiting(registration.waiting);
