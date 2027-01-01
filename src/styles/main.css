@@ -116,6 +116,60 @@
   background-color: var(--color-primary);
 }
 
+.status-chip--offline {
+  background-color: var(--color-status-pending-bg);
+  color: var(--color-status-pending);
+}
+
+.status-chip--offline .status-chip__dot {
+  background-color: var(--color-accent);
+}
+
+/* Notifikasi pembaruan PWA (dikendalikan pengguna, tidak memaksa reload) */
+.update-banner {
+  max-width: var(--container-max);
+  width: calc(100% - 2.5rem);
+  margin: 0.75rem auto 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-strong);
+  color: #FFFFFF;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-md);
+}
+
+.update-banner__text {
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.update-banner__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.update-banner__btn {
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.update-banner__btn--primary {
+  background-color: #FFFFFF;
+  color: var(--color-primary-strong);
+}
+
+.update-banner__btn--ghost {
+  color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
 /* Konten utama */
 .app-main {
   flex: 1;

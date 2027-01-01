@@ -2,6 +2,8 @@
  * Komponen navigasi responsif (header desktop & bilah navigasi bawah Android/mobile).
  */
 
+import { getNetworkStatus } from '../services/network.js';
+
 const NAV_ITEMS = [
   {
     id: 'beranda',
@@ -20,7 +22,7 @@ const NAV_ITEMS = [
   },
 ];
 
-export function renderHeader(activeRoute) {
+export function renderHeader(activeRoute, networkStatus = getNetworkStatus()) {
   const desktopLinks = NAV_ITEMS.map(
     (item) => `
       <a
@@ -33,6 +35,8 @@ export function renderHeader(activeRoute) {
       </a>
     `
   ).join('');
+
+  const chipClass = networkStatus.online ? 'status-chip' : 'status-chip status-chip--offline';
 
   return `
     <header class="app-header">
@@ -47,9 +51,15 @@ export function renderHeader(activeRoute) {
         <nav class="nav-desktop" aria-label="Navigasi utama">
           ${desktopLinks}
         </nav>
-        <span class="status-chip" title="Berjalan lokal tanpa backend atau cloud">
+        <span
+          class="${chipClass}"
+          id="network-status-chip"
+          role="status"
+          aria-live="polite"
+          title="${networkStatus.detail}"
+        >
           <span class="status-chip__dot" aria-hidden="true"></span>
-          Lokal
+          <span class="status-chip__label">${networkStatus.label}</span>
         </span>
       </div>
     </header>
