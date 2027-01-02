@@ -404,12 +404,16 @@ export async function renderEditorView(container, params) {
                 </select>
               </div>
               <div class="field">
-                <label class="field__label" for="ed-font-size">Ukuran (px)</label>
-                <input class="input" type="number" id="ed-font-size" min="14" max="72" value="${fontSize}" />
+                <label class="field__label" for="ed-font-size">Ukuran: <strong id="ed-font-size-val">${fontSize}px</strong></label>
+                <div class="row" style="gap:0.35rem;">
+                  <button type="button" class="btn btn--secondary btn--sm" id="ed-size-dec" aria-label="Perkecil font">−</button>
+                  <input type="range" id="ed-font-size" min="14" max="72" step="1" value="${fontSize}" style="flex:1;min-width:60px;" />
+                  <button type="button" class="btn btn--secondary btn--sm" id="ed-size-inc" aria-label="Perbesar font">+</button>
+                </div>
               </div>
               <div class="field">
-                <label class="field__label" for="ed-line-height">Spasi Baris</label>
-                <input class="input" type="number" id="ed-line-height" min="1.2" max="3.5" step="0.1" value="${lineHeight}" />
+                <label class="field__label" for="ed-line-height">Spasi Baris: <strong id="ed-line-height-val">${lineHeight}</strong></label>
+                <input type="range" id="ed-line-height" min="1.2" max="3.5" step="0.1" value="${lineHeight}" style="width:100%;" />
               </div>
               <div class="field">
                 <label class="field__label" for="ed-align">Perataan</label>
@@ -424,6 +428,9 @@ export async function renderEditorView(container, params) {
                 <label class="btn btn--secondary btn--sm" for="ed-font-upload" style="cursor:pointer;">+ Font Kustom</label>
                 <input type="file" id="ed-font-upload" accept=".ttf,.otf,.woff2" style="display:none;" />
               </div>
+            </div>
+            <div class="field" style="margin-bottom:0.65rem;">
+              <div id="ed-style-sample" dir="rtl" lang="ar" style="padding:0.5rem 0.7rem;border-radius:8px;border:1px solid var(--color-border);background:var(--color-surface-muted);font-family:${cssFont};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};max-height:92px;overflow:hidden;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
             </div>
             <div class="row" style="gap:0.4rem;">
               <button type="button" class="btn btn--secondary btn--sm" id="ed-undo">Urungkan</button>
@@ -668,6 +675,30 @@ export async function renderEditorView(container, params) {
       }
     });
 
+    const updateFontSize = (val) => {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return;
+      fontSize = Math.max(14, Math.min(72, Math.round(num)));
+      const inputEl = container.querySelector('#ed-font-size');
+      const valEl = container.querySelector('#ed-font-size-val');
+      if (inputEl) inputEl.value = String(fontSize);
+      if (valEl) valEl.textContent = `${fontSize}px`;
+      applyTextareaStyle();
+      const sample = container.querySelector('#ed-style-sample');
+      if (sample) sample.style.fontSize = `${fontSize}px`;
+    };
+
+    const updateLineHeight = (val) => {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return;
+      lineHeight = Math.max(1.2, Math.min(3.5, Math.round(num * 10) / 10));
+      const valEl = container.querySelector('#ed-line-height-val');
+      if (valEl) valEl.textContent = String(lineHeight);
+      applyTextareaStyle();
+      const sample = container.querySelector('#ed-style-sample');
+      if (sample) sample.style.lineHeight = String(lineHeight);
+    };
+
     // Settings controls inside floating sheet
     container.querySelector('#ed-kb-mode')?.addEventListener('change', (e) => {
       keyboardMode = e.target.value;
@@ -676,18 +707,20 @@ export async function renderEditorView(container, params) {
     container.querySelector('#ed-font')?.addEventListener('change', (e) => {
       fontId = e.target.value;
       applyTextareaStyle();
+      const sample = container.querySelector('#ed-style-sample');
+      if (sample) sample.style.fontFamily = resolveFontCss(fontId, fonts);
     });
-    container.querySelector('#ed-font-size')?.addEventListener('input', (e) => {
-      fontSize = Math.max(14, Math.min(72, Number(e.target.value) || 28));
-      applyTextareaStyle();
-    });
-    container.querySelector('#ed-line-height')?.addEventListener('input', (e) => {
-      lineHeight = Math.max(1.2, Math.min(3.5, Number(e.target.value) || 2.1));
-      applyTextareaStyle();
-    });
+    container.querySelector('#ed-font-size')?.addEventListener('input', (e) => updateFontSize(e.target.value));
+    container.querySelector('#ed-font-size')?.addEventListener('change', (e) => updateFontSize(e.target.value));
+    container.querySelector('#ed-size-dec')?.addEventListener('click', () => updateFontSize(fontSize - 2));
+    container.querySelector('#ed-size-inc')?.addEventListener('click', () => updateFontSize(fontSize + 2));
+    container.querySelector('#ed-line-height')?.addEventListener('input', (e) => updateLineHeight(e.target.value));
+    container.querySelector('#ed-line-height')?.addEventListener('change', (e) => updateLineHeight(e.target.value));
     container.querySelector('#ed-align')?.addEventListener('change', (e) => {
       textAlign = e.target.value;
       applyTextareaStyle();
+      const sample = container.querySelector('#ed-style-sample');
+      if (sample) sample.style.textAlign = textAlign;
     });
     container.querySelector('#ed-font-upload')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -797,25 +830,38 @@ export async function renderEditorView(container, params) {
     });
 
     // Virtual keyboard & harakat events (preventDefault on pointerdown menjaga fokus & scroll posisi kursor)
-    container.querySelectorAll('[data-insert]').forEach((btn) => {
+    const bindVkbKeysOnly = () => {
+      const vkbRoot = container.querySelector('.vkb');
+      if (!vkbRoot) return;
+      vkbRoot.querySelectorAll('[data-insert]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
+      });
+      vkbRoot.querySelector('#vkb-enter')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      vkbRoot.querySelector('#vkb-enter')?.addEventListener('click', () => handleInsert('\n'));
+      vkbRoot.querySelector('#vkb-backspace')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      vkbRoot.querySelector('#vkb-backspace')?.addEventListener('click', handleBackspace);
+      vkbRoot.querySelector('#vkb-shift')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      vkbRoot.querySelector('#vkb-shift')?.addEventListener('click', () => {
+        // Hanya render ulang tombol keyboard — JANGAN destroy #ed-textarea agar posisi kursor tetap!
+        vkbShift = !vkbShift;
+        vkbRoot.innerHTML = renderVkbKeysHtml();
+        bindVkbKeysOnly();
+      });
+      vkbRoot.querySelector('#vkb-layout-toggle')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      vkbRoot.querySelector('#vkb-layout-toggle')?.addEventListener('click', () => {
+        vkbLayout = vkbLayout === 'qwerty' ? 'arabic101' : 'qwerty';
+        vkbShift = false;
+        vkbRoot.innerHTML = renderVkbKeysHtml();
+        bindVkbKeysOnly();
+      });
+    };
+
+    container.querySelectorAll('.harakat-bar [data-insert]').forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => e.preventDefault());
       btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
     });
-    container.querySelector('#vkb-enter')?.addEventListener('pointerdown', (e) => e.preventDefault());
-    container.querySelector('#vkb-enter')?.addEventListener('click', () => handleInsert('\n'));
-    container.querySelector('#vkb-backspace')?.addEventListener('pointerdown', (e) => e.preventDefault());
-    container.querySelector('#vkb-backspace')?.addEventListener('click', handleBackspace);
-    container.querySelector('#vkb-shift')?.addEventListener('click', () => {
-      if (area) doc.content = area.value;
-      vkbShift = !vkbShift;
-      renderFullscreen();
-    });
-    container.querySelector('#vkb-layout-toggle')?.addEventListener('click', () => {
-      if (area) doc.content = area.value;
-      vkbLayout = vkbLayout === 'qwerty' ? 'arabic101' : 'qwerty';
-      vkbShift = false;
-      renderFullscreen();
-    });
+    bindVkbKeysOnly();
   }
 
   if (viewMode === 'setup') {
