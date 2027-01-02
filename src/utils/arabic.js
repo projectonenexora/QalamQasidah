@@ -5,18 +5,34 @@
  */
 
 export const ARABIC_HARAKAT = [
+  // Baris 1: Harakat Utama
   { id: 'fathah', char: '\u064E', label: 'Fathah', short: 'Fathah', hint: 'ـَ' },
   { id: 'kasrah', char: '\u0650', label: 'Kasrah', short: 'Kasrah', hint: 'ـِ' },
   { id: 'dammah', char: '\u064F', label: 'Dammah', short: 'Dammah', hint: 'ـُ' },
   { id: 'sukun', char: '\u0652', label: 'Sukun', short: 'Sukun', hint: 'ـْ' },
   { id: 'shaddah', char: '\u0651', label: 'Shaddah', short: 'Shaddah', hint: 'ـّ' },
-  { id: 'tanwin_fathah', char: '\u064B', label: 'Tanwin Fathah', short: 'Fathatain', hint: 'ـً' },
-  { id: 'tanwin_kasrah', char: '\u064D', label: 'Tanwin Kasrah', short: 'Kasratain', hint: 'ـٍ' },
-  { id: 'tanwin_dammah', char: '\u064C', label: 'Tanwin Dammah', short: 'Dammatain', hint: 'ـٌ' },
+  { id: 'jazm_mushaf', char: '\u06E1', label: 'Sukun Mushaf (Jazm)', short: 'Jazm', hint: 'ـۡ' },
+  // Baris 2: Tanwin & Mad
+  { id: 'tanwin_fathah', char: '\u064B', label: 'Tanwin Fathah (Fathatain)', short: 'Fathatain', hint: 'ـً' },
+  { id: 'tanwin_kasrah', char: '\u064D', label: 'Tanwin Kasrah (Kasratain)', short: 'Kasratain', hint: 'ـٍ' },
+  { id: 'tanwin_dammah', char: '\u064C', label: 'Tanwin Dammah (Dammatain)', short: 'Dammatain', hint: 'ـٌ' },
   { id: 'maddah', char: '\u0653', label: 'Mad Lazim / Maddah Above', short: 'Mad ~', hint: 'ـٓ' },
   { id: 'superscript_alif', char: '\u0670', label: 'Alif Khanjariyah (Fathah Berdiri)', short: 'Alif ↑', hint: 'ـٰ' },
   { id: 'subscript_alif', char: '\u0656', label: 'Kasrah Berdiri (Subscript Alef)', short: 'Kasrah ↓', hint: 'ـٖ' },
+  // Baris 3: Variasi, Hamzah & Shilah
   { id: 'inverted_dammah', char: '\u0657', label: 'Dammah Terbalik (Mad Shilah)', short: 'Dammah ↺', hint: 'ـٗ' },
+  { id: 'hamza_above', char: '\u0654', label: 'Hamzah di Atas', short: 'Hamz ↑', hint: 'ـٔ' },
+  { id: 'hamza_below', char: '\u0655', label: 'Hamzah di Bawah', short: 'Hamz ↓', hint: 'ـٕ' },
+  { id: 'wavy_hamza', char: '\u065F', label: 'Wavy Hamza Below', short: 'Wavy ↓', hint: 'ـٟ' },
+  { id: 'noon_ghunna', char: '\u0658', label: 'Tanda Ghunnah (Noon)', short: 'Ghunnah', hint: 'ـ٘' },
+  { id: 'small_waw', char: '\u06E5', label: 'Waw Kecil (Mad Shilah)', short: 'Waw', hint: 'ـۥ' },
+  // Baris 4: Mushaf & Waqaf
+  { id: 'small_ya', char: '\u06E6', label: 'Ya Kecil (Mad Shilah)', short: 'Ya', hint: 'ـۦ' },
+  { id: 'rounded_zero', char: '\u06DF', label: 'Sifir Mustadir (Zero)', short: 'Sifir', hint: 'ـ۟' },
+  { id: 'high_meem', char: '\u06E2', label: 'Meem Kecil (Iqlab)', short: 'Iqlab', hint: 'ـۢ' },
+  { id: 'waqf_la', char: '\u06D9', label: 'Waqaf La (Dilarang Berhenti)', short: 'Waqaf لا', hint: 'ـۙ' },
+  { id: 'waqf_qla', char: '\u06D7', label: 'Al-Waqf Aula (Utama Berhenti)', short: 'Qla', hint: 'ـۗ' },
+  { id: 'waqf_sla', char: '\u06D6', label: 'Al-Wasl Aula (Utama Lanjut)', short: 'Sla', hint: 'ـۖ' },
 ];
 
 export const ARABIC_PUNCTUATION = [
