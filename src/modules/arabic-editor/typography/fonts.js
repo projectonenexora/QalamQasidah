@@ -8,41 +8,41 @@ import { getAllRecords, putRecord, deleteRecord, STORES } from '../../../service
 import { generateId, nowIso } from '../../../utils/id.js';
 
 export const BUILTIN_FONTS = [
-  {
-    id: 'naskh',
-    name: 'Naskh (Standar)',
-    style: 'Naskh',
-    cssFamily: '"Amiri", "Traditional Arabic", "Noto Naskh Arabic", "Simplified Arabic", "Segoe UI", serif',
-    description: 'Jelas dan seimbang untuk penulisan qasidah & bacaan harian.',
-  },
-  {
-    id: 'thuluth',
-    name: 'Thuluth',
-    style: 'Thuluth',
-    cssFamily: '"Aref Ruqaa", "DecoType Thuluth", "Traditional Arabic", "Noto Naskh Arabic", serif',
-    description: 'Karakter kaligrafi klasik yang anggun untuk judul dan bait.',
-  },
-  {
-    id: 'diwani',
-    name: 'Diwani',
-    style: 'Diwani',
-    cssFamily: '"Diwani Letter", "DecoType Naskh", "Amiri", "Traditional Arabic", serif',
-    description: 'Gaya mengalir untuk tampilan artistik dan undangan.',
-  },
-  {
-    id: 'ruqah',
-    name: "Ruq'ah",
-    style: "Ruq'ah",
-    cssFamily: '"Aref Ruqaa", "Noto Nastaliq Urdu", "Arabic Typesetting", "Traditional Arabic", sans-serif',
-    description: 'Ringkas dan menyerupai tulisan tangan rapi.',
-  },
-  {
-    id: 'kufi',
-    name: 'Kufi',
-    style: 'Kufi',
-    cssFamily: '"Noto Kufi Arabic", "Reem Kufi", "Tahoma", "Arial", sans-serif',
-    description: 'Geometris dan tegas untuk tajuk serta tata letak modern.',
-  },
+  // Naskh & Mushaf (Klasik)
+  { id: 'naskh', name: 'Amiri (Naskh Klasik)', style: 'Naskh', cssFamily: '"Amiri", "Traditional Arabic", serif', description: 'Naskh klasik elegan untuk qasidah & kitab.' },
+  { id: 'amiri_quran', name: 'Amiri Quran (Mushaf)', style: 'Mushaf', cssFamily: '"Amiri Quran", "Amiri", serif', description: 'Gaya mushaf Al-Qur’an dengan harakat seimbang.' },
+  { id: 'scheherazade', name: 'Scheherazade New (Naskh)', style: 'Naskh', cssFamily: '"Scheherazade New", "Traditional Arabic", serif', description: 'Naskh tradisional jelas dengan harakat lengkap.' },
+  { id: 'noto_naskh', name: 'Noto Naskh Arabic', style: 'Naskh', cssFamily: '"Noto Naskh Arabic", "Traditional Arabic", serif', description: 'Naskh modern tajam untuk layar Android.' },
+  { id: 'lateef', name: 'Lateef (Naskh Halus)', style: 'Naskh', cssFamily: '"Lateef", "Traditional Arabic", serif', description: 'Naskh klasik ramping dan nyaman dibaca.' },
+  { id: 'harmattan', name: 'Harmattan (Naskh Bulat)', style: 'Naskh', cssFamily: '"Harmattan", "Traditional Arabic", sans-serif', description: 'Naskh bulat lembut untuk teks panjang.' },
+  { id: 'mirza', name: 'Mirza (Naskh Kaligrafi)', style: 'Naskh', cssFamily: '"Mirza", "Amiri", serif', description: 'Naskh bernuansa kaligrafi klasik.' },
+  { id: 'katibeh', name: 'Katibeh (Naskh Puitis)', style: 'Naskh', cssFamily: '"Katibeh", "Amiri", serif', description: 'Anggun untuk judul dan bait syair.' },
+
+  // Ruq'ah & Tulisan Tangan
+  { id: 'ruqah', name: "Aref Ruqaa (Ruq'ah)", style: "Ruq'ah", cssFamily: '"Aref Ruqaa", "Traditional Arabic", serif', description: "Kaligrafi Ruq'ah klasik autentik." },
+  { id: 'ruqah_ink', name: "Aref Ruqaa Ink (Tinta)", style: "Ruq'ah", cssFamily: '"Aref Ruqaa Ink", "Aref Ruqaa", serif', description: "Ruq'ah dengan efek goresan tinta." },
+  { id: 'marhey', name: 'Marhey (Tulisan Tangan)', style: 'Handwriting', cssFamily: '"Marhey", "Aref Ruqaa", sans-serif', description: 'Gaya tulisan tangan santai & artistik.' },
+
+  // Kufi & Geometris
+  { id: 'kufi', name: 'Noto Kufi Arabic (Kufi)', style: 'Kufi', cssFamily: '"Noto Kufi Arabic", "Tahoma", sans-serif', description: 'Kufi modern geometris dan tegas.' },
+  { id: 'reem_kufi', name: 'Reem Kufi (Kufi Klasik)', style: 'Kufi', cssFamily: '"Reem Kufi", "Noto Kufi Arabic", sans-serif', description: 'Kufi Fatimi klasik untuk judul.' },
+  { id: 'reem_kufi_fun', name: 'Reem Kufi Fun', style: 'Kufi', cssFamily: '"Reem Kufi Fun", "Reem Kufi", sans-serif', description: 'Variasi Kufi dekoratif.' },
+
+  // Nastaliq & Klasik Ekspresif
+  { id: 'nastaliq', name: 'Noto Nastaliq Urdu', style: 'Nastaliq', cssFamily: '"Noto Nastaliq Urdu", "Amiri", serif', description: 'Gaya Nastaliq mengalir dan berseni.' },
+  { id: 'gulzar', name: 'Gulzar (Nastaliq Halus)', style: 'Nastaliq', cssFamily: '"Gulzar", "Noto Nastaliq Urdu", serif', description: 'Nastaliq dekoratif untuk bait istimewa.' },
+  { id: 'rakkas', name: 'Rakkas (Klasik Display)', style: 'Display', cssFamily: '"Rakkas", "Amiri", serif', description: 'Display tebal bernuansa klasik Arab.' },
+  { id: 'el_messiri', name: 'El Messiri (Elegan)', style: 'Display', cssFamily: '"El Messiri", "Cairo", sans-serif', description: 'Perpaduan kaligrafi dan tipografi modern.' },
+  { id: 'lalezar', name: 'Lalezar (Tebal Poster)', style: 'Display', cssFamily: '"Lalezar", "Cairo", sans-serif', description: 'Tebal dan menonjol untuk judul besar.' },
+  { id: 'lemonada', name: 'Lemonada (Ekspresif)', style: 'Display', cssFamily: '"Lemonada", "Cairo", sans-serif', description: 'Bulat dan ceria.' },
+
+  // Modern & Bersih (Sans)
+  { id: 'cairo', name: 'Cairo (Modern)', style: 'Sans', cssFamily: '"Cairo", "Tahoma", sans-serif', description: 'Modern, bersih, dan sangat jelas.' },
+  { id: 'tajawal', name: 'Tajawal (Modern Halus)', style: 'Sans', cssFamily: '"Tajawal", "Cairo", sans-serif', description: 'Ringan dan modern.' },
+  { id: 'almarai', name: 'Almarai (Rapi)', style: 'Sans', cssFamily: '"Almarai", "Cairo", sans-serif', description: 'Rapi untuk antarmuka & bacaan cepat.' },
+  { id: 'ibm_plex', name: 'IBM Plex Sans Arabic', style: 'Sans', cssFamily: '"IBM Plex Sans Arabic", "Cairo", sans-serif', description: 'Presisi tinggi dan profesional.' },
+  { id: 'changa', name: 'Changa (Geometris)', style: 'Sans', cssFamily: '"Changa", "Cairo", sans-serif', description: 'Geometris kokoh.' },
+  { id: 'readex', name: 'Readex Pro (Layar HP)', style: 'Sans', cssFamily: '"Readex Pro", "Cairo", sans-serif', description: 'Dirancang khusus agar nyaman dibaca di layar.' },
 ];
 
 const ALLOWED_EXTENSIONS = ['.ttf', '.otf', '.woff2'];
