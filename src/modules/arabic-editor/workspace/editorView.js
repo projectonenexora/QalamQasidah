@@ -128,11 +128,58 @@ export async function renderEditorView(container, params) {
     }, settings.autosaveDelayMs || 1200);
   }
 
+  function syncUndoRedoButtons() {
+    const canUndo = undoStack.length > 1;
+    const canRedo = redoStack.length > 0;
+    const topUndo = container.querySelector('#ed-top-undo');
+    const topRedo = container.querySelector('#ed-top-redo');
+    if (topUndo) topUndo.disabled = !canUndo;
+    if (topRedo) topRedo.disabled = !canRedo;
+  }
+
   function pushUndo(value) {
     if (undoStack[undoStack.length - 1] !== value) {
       undoStack.push(value);
       if (undoStack.length > 60) undoStack.shift();
       redoStack = [];
+    }
+    syncUndoRedoButtons();
+  }
+
+  function performUndo() {
+    if (undoStack.length <= 1) return;
+    redoStack.push(undoStack.pop());
+    doc.content = undoStack[undoStack.length - 1];
+    const areaEl = container.querySelector('#ed-textarea');
+    if (areaEl) {
+      const prevScroll = areaEl.scrollTop;
+      areaEl.value = doc.content;
+      areaEl.scrollTop = prevScroll;
+      updateStats();
+      scheduleAutosave();
+      syncUndoRedoButtons();
+    } else {
+      scheduleAutosave();
+      renderFullscreen();
+    }
+  }
+
+  function performRedo() {
+    if (redoStack.length === 0) return;
+    const next = redoStack.pop();
+    undoStack.push(next);
+    doc.content = next;
+    const areaEl = container.querySelector('#ed-textarea');
+    if (areaEl) {
+      const prevScroll = areaEl.scrollTop;
+      areaEl.value = doc.content;
+      areaEl.scrollTop = prevScroll;
+      updateStats();
+      scheduleAutosave();
+      syncUndoRedoButtons();
+    } else {
+      scheduleAutosave();
+      renderFullscreen();
     }
   }
 
@@ -813,6 +860,8 @@ export async function renderEditorView(container, params) {
             <span class="ed-topbar__status" id="ed-save-status">${escapeHtml(savedStatusText)}${doc.locked ? ' · Terkunci' : ''}${isTashkeelActive ? ' · Pemberian Harakat' : ''}</span>
           </div>
           <div class="ed-topbar__actions">
+            <button type="button" class="ed-topbar__btn ed-topbar__btn--icon" id="ed-top-undo" title="Urungkan (Undo)" aria-label="Urungkan" ${undoStack.length <= 1 ? 'disabled' : ''}>↩</button>
+            <button type="button" class="ed-topbar__btn ed-topbar__btn--icon" id="ed-top-redo" title="Ulangi (Redo)" aria-label="Ulangi" ${redoStack.length === 0 ? 'disabled' : ''}>↪</button>
             <button type="button" class="ed-topbar__btn ed-topbar__btn--floating" id="ed-settings-toggle" title="Setelan Keyboard, Font, Ukuran & Lainnya" aria-label="Setelan Editor">Aa</button>
             <button type="button" class="ed-topbar__save" id="ed-save-btn">Simpan</button>
           </div>
@@ -991,23 +1040,13 @@ export async function renderEditorView(container, params) {
       }
     });
 
-    container.querySelector('#ed-undo')?.addEventListener('click', () => {
-      if (undoStack.length <= 1) return;
-      redoStack.push(undoStack.pop());
-      doc.content = undoStack[undoStack.length - 1];
-      if (area) area.value = doc.content;
-      updateStats();
-      scheduleAutosave();
-    });
-    container.querySelector('#ed-redo')?.addEventListener('click', () => {
-      if (redoStack.length === 0) return;
-      const next = redoStack.pop();
-      undoStack.push(next);
-      doc.content = next;
-      if (area) area.value = doc.content;
-      updateStats();
-      scheduleAutosave();
-    });
+    container.querySelector('#ed-top-undo')?.addEventListener('pointerdown', (e) => e.preventDefault());
+    container.querySelector('#ed-top-undo')?.addEventListener('click', performUndo);
+    container.querySelector('#ed-top-redo')?.addEventListener('pointerdown', (e) => e.preventDefault());
+    container.querySelector('#ed-top-redo')?.addEventListener('click', performRedo);
+
+    container.querySelector('#ed-undo')?.addEventListener('click', performUndo);
+    container.querySelector('#ed-redo')?.addEventListener('click', performRedo);
     container.querySelector('#ed-open-preview')?.addEventListener('click', () => { subPanel = 'preview'; renderFullscreen(); });
     container.querySelector('#ed-open-revs')?.addEventListener('click', () => { subPanel = 'revisions'; renderFullscreen(); });
     container.querySelector('#ed-open-pdf')?.addEventListener('click', () => { subPanel = 'pdf'; renderFullscreen(); });

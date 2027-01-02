@@ -613,6 +613,15 @@ body.editor-fullscreen .toast-container {
   color: var(--color-text);
   background-color: var(--color-surface-muted);
 }
+.ed-topbar__btn--icon {
+  min-width: 30px;
+  padding: 0 0.35rem;
+  font-size: 0.96rem;
+}
+.ed-topbar__btn--icon:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .ed-topbar__btn--floating {
   font-size: 0.84rem;
   font-weight: 700;
