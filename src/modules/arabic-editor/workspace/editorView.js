@@ -207,7 +207,38 @@ export async function renderEditorView(container, params) {
     scheduleAutosave();
   }
 
-  function renderHarakatButtons() {
+  function moveCursorVisual(direction) {
+    // Dalam teks Arab RTL: geser visual KIRI = index + 1 (karakter berikutnya),
+    // geser visual KANAN = index - 1 (karakter sebelumnya).
+    const area = container.querySelector('#ed-textarea');
+    if (!area) return;
+    const prevScrollTop = area.scrollTop;
+    const text = area.value;
+    const isRtl = area.getAttribute('dir') !== 'ltr';
+    const delta = isRtl ? (direction === 'left' ? 1 : -1) : (direction === 'left' ? -1 : 1);
+
+    const pos = area.selectionStart ?? text.length;
+    let nextPos = pos + delta;
+    if (nextPos < 0) nextPos = 0;
+    if (nextPos > text.length) nextPos = text.length;
+
+    // Hindari memotong pasangan surrogate UTF-16
+    if (nextPos > 0 && nextPos < text.length) {
+      const code = text.charCodeAt(nextPos);
+      if (code >= 0xdc00 && code <= 0xdfff) {
+        nextPos += delta >= 0 ? 1 : -1;
+      }
+    }
+
+    area.focus();
+    area.setSelectionRange(nextPos, nextPos);
+    area.scrollTop = prevScrollTop;
+    requestAnimationFrame(() => {
+      area.scrollTop = prevScrollTop;
+    });
+  }
+
+  function renderHarakatButtons(includeArrows = false) {
     const h = ARABIC_HARAKAT.map(
       (x) => `
         <button type="button" class="harakat-btn" data-insert="${escapeHtml(x.char)}" title="${escapeHtml(x.label)}">
@@ -224,7 +255,13 @@ export async function renderEditorView(container, params) {
         </button>
       `
     ).join('');
-    return h + p;
+    if (!includeArrows) return h + p;
+    return (
+      h +
+      p +
+      `<button type="button" class="harakat-btn" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kursor ke kiri"><span style="font-size:20px;line-height:1;">◀</span><small>Kiri</small></button>` +
+      `<button type="button" class="harakat-btn" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kursor ke kanan"><span style="font-size:20px;line-height:1;">▶</span><small>Kanan</small></button>`
+    );
   }
 
   function renderVkbKeysHtml() {
@@ -255,7 +292,9 @@ export async function renderEditorView(container, params) {
       const r3 = `<div class="vkb__row vkb__row--ltr">
         <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">101</button>
         <button type="button" class="vkb__key vkb__key--punct" data-insert="،">،</button>
-        <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (QWERTY)</button>
+        <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi</button>
+        <button type="button" class="vkb__key vkb__key--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kiri">◀</button>
+        <button type="button" class="vkb__key vkb__key--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kanan">▶</button>
         <button type="button" class="vkb__key vkb__key--punct" data-insert="؟">؟</button>
         <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
       </div>`;
@@ -286,10 +325,12 @@ export async function renderEditorView(container, params) {
           .join('')}
       </div>
     `;
-    const bottom = `<div class="vkb__row">
+    const bottom = `<div class="vkb__row vkb__row--ltr">
       <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">QW</button>
       <button type="button" class="vkb__key vkb__key--action" id="vkb-backspace" aria-label="Hapus">⌫</button>
       <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (101)</button>
+      <button type="button" class="vkb__key vkb__key--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kiri">◀</button>
+      <button type="button" class="vkb__key vkb__key--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kanan">▶</button>
       <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
     </div>`;
     return stdRows + extraRow + bottom;
@@ -596,7 +637,7 @@ export async function renderEditorView(container, params) {
           keyboardMode === 'arabic'
             ? `
               <div class="harakat-bar harakat-bar--compact" style="border-radius:0;" aria-label="Toolbar Harakat dan Tanda Baca Arab">
-                ${renderHarakatButtons()}
+                ${renderHarakatButtons(true)}
               </div>
             `
             : ''
@@ -838,6 +879,10 @@ export async function renderEditorView(container, params) {
         btn.addEventListener('pointerdown', (e) => e.preventDefault());
         btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
       });
+      vkbRoot.querySelectorAll('[data-cursor]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => moveCursorVisual(btn.dataset.cursor));
+      });
       vkbRoot.querySelector('#vkb-enter')?.addEventListener('pointerdown', (e) => e.preventDefault());
       vkbRoot.querySelector('#vkb-enter')?.addEventListener('click', () => handleInsert('\n'));
       vkbRoot.querySelector('#vkb-backspace')?.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -861,6 +906,10 @@ export async function renderEditorView(container, params) {
     container.querySelectorAll('.harakat-bar [data-insert]').forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => e.preventDefault());
       btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
+    });
+    container.querySelectorAll('.harakat-bar [data-cursor]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => moveCursorVisual(btn.dataset.cursor));
     });
     bindVkbKeysOnly();
   }
