@@ -434,6 +434,9 @@
   color: var(--color-primary-strong);
   border-color: var(--color-primary-soft);
 }
+.harakat-btn--arrow-left {
+  grid-column: -3;
+}
 
 .arabic-editor-area {
   width: 100%;

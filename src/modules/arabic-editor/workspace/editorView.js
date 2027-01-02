@@ -257,10 +257,10 @@ export async function renderEditorView(container, params) {
     ).join('');
     if (!includeArrows) return h + p;
     return (
-      `<button type="button" class="harakat-btn harakat-btn--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kursor ke kanan"><span style="font-size:18px;line-height:1;">▶</span><small>Kanan</small></button>` +
-      `<button type="button" class="harakat-btn harakat-btn--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kursor ke kiri"><span style="font-size:18px;line-height:1;">◀</span><small>Kiri</small></button>` +
       h +
-      p
+      p +
+      `<button type="button" class="harakat-btn harakat-btn--arrow harakat-btn--arrow-left" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kursor ke kiri"><span style="font-size:18px;line-height:1;">◀</span><small>Kiri</small></button>` +
+      `<button type="button" class="harakat-btn harakat-btn--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kursor ke kanan"><span style="font-size:18px;line-height:1;">▶</span><small>Kanan</small></button>`
     );
   }
 
