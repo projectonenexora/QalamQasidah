@@ -8,6 +8,8 @@ import {
   duplicateDocument,
   archiveDocument,
   deleteDocument,
+  listDeletedDocumentsFromRevisions,
+  restoreDeletedDocument,
   DOC_STATUS,
 } from '../services/documents.js';
 import {
@@ -40,7 +42,7 @@ export async function renderDocumentsView(container) {
   };
 
   async function render() {
-    const [docs, members, perms] = await Promise.all([
+    const [docs, deletedDocs, members, perms] = await Promise.all([
       searchDocuments({
         query: state.query,
         workspace: state.workspace,
@@ -50,6 +52,7 @@ export async function renderDocumentsView(container) {
         dateTo: state.dateTo,
         ignoreHarakat: state.ignoreHarakat,
       }),
+      listDeletedDocumentsFromRevisions(),
       listGroupMembers(group.id),
       listSharingPermissions(),
     ]);
@@ -163,6 +166,7 @@ export async function renderDocumentsView(container) {
         <div class="tabs">
           <button type="button" class="tab ${state.tab === 'docs' ? 'tab--active' : ''}" data-tab="docs">Daftar Dokumen (${docs.length})</button>
           <button type="button" class="tab ${state.tab === 'group' ? 'tab--active' : ''}" data-tab="group">Kelompok (${members.length})</button>
+          <button type="button" class="tab ${state.tab === 'trash' ? 'tab--active' : ''}" data-tab="trash">Terhapus (${deletedDocs.length})</button>
         </div>
 
         ${
@@ -209,7 +213,45 @@ export async function renderDocumentsView(container) {
               </div>
               <div class="doc-list">${docCards}</div>
             `
-            : `
+            : state.tab === 'trash'
+              ? `
+                <div class="notice">
+                  <p class="notice__title">Riwayat Dokumen yang Dihapus</p>
+                  <p class="notice__body">Dokumen yang dihapus tetap menyimpan seluruh riwayat revisinya di IndexedDB. Anda dapat memulihkannya kapan saja dengan 1 ketuk.</p>
+                </div>
+                <div class="doc-list">
+                  ${
+                    deletedDocs.length
+                      ? deletedDocs
+                          .map(
+                            (d) => `
+                              <article class="doc-card">
+                                <div class="row row--between">
+                                  <h3 class="doc-card__title">${escapeHtml(d.title)}</h3>
+                                  <span class="badge badge--pending">${d.revisionCount} revisi tersimpan</span>
+                                </div>
+                                ${
+                                  d.content
+                                    ? `<div class="doc-card__preview" lang="ar">${escapeHtml(d.content.slice(0, 220))}</div>`
+                                    : ''
+                                }
+                                <div class="doc-card__meta">
+                                  <span>Versi terakhir: v${d.version}</span>
+                                  <span>&middot;</span>
+                                  <span>Tersimpan: ${escapeHtml(formatTanggalID(d.lastUpdatedAt))}</span>
+                                </div>
+                                <div class="doc-card__actions">
+                                  <button type="button" class="btn btn--primary btn--sm" data-restore-deleted="${escapeHtml(d.documentId)}">Pulihkan Dokumen</button>
+                                </div>
+                              </article>
+                            `
+                          )
+                          .join('')
+                      : `<div class="empty-state">Tidak ada dokumen terhapus.</div>`
+                  }
+                </div>
+              `
+              : `
               <div class="card">
                 <h2 class="section-title" style="font-size:1.05rem;">${escapeHtml(group.name)}</h2>
                 <p class="section-desc" style="margin-bottom:0.8rem;">${escapeHtml(group.description)}</p>
@@ -309,6 +351,19 @@ export async function renderDocumentsView(container) {
       } catch (err) {
         showToast(err?.message || 'Gagal menambah anggota.', 'error');
       }
+    });
+
+    container.querySelectorAll('[data-restore-deleted]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          const restored = await restoreDeletedDocument(btn.dataset.restoreDeleted);
+          showToast(`Dokumen "${restored.title}" berhasil dipulihkan.`, 'success');
+          state.tab = 'docs';
+          render();
+        } catch (err) {
+          showToast(err?.message || 'Gagal memulihkan dokumen.', 'error');
+        }
+      });
     });
 
     container.querySelectorAll('[data-remove-member]').forEach((btn) => {

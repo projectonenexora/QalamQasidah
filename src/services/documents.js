@@ -280,6 +280,94 @@ export async function restoreRevision(documentId, revisionId, authorId = 'user_o
 }
 
 /**
+ * Mencari dokumen yang sudah dihapus dari store "documents"
+ * namun riwayat revisinya masih tersimpan aman di store "revisions".
+ */
+export async function listDeletedDocumentsFromRevisions() {
+  const [docs, allRevs] = await Promise.all([
+    getAllRecords(STORES.DOCUMENTS),
+    getAllRecords(STORES.REVISIONS),
+  ]);
+  const activeIds = new Set(docs.map((d) => d.id));
+  const grouped = new Map();
+
+  for (const rev of allRevs) {
+    if (!rev?.documentId || activeIds.has(rev.documentId)) continue;
+    if (!grouped.has(rev.documentId)) grouped.set(rev.documentId, []);
+    grouped.get(rev.documentId).push(rev);
+  }
+
+  const deleted = [];
+  for (const [documentId, revs] of grouped.entries()) {
+    revs.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    const latest = revs[0];
+    const earliest = revs[revs.length - 1];
+    deleted.push({
+      documentId,
+      title: latest.title || 'Dokumen Tanpa Judul',
+      content: latest.content || '',
+      version: latest.version || 1,
+      revisionCount: revs.length,
+      createdAt: earliest.createdAt || latest.createdAt,
+      lastUpdatedAt: latest.createdAt,
+      authorId: latest.authorId || 'user_owner_local',
+    });
+  }
+
+  return deleted.sort((a, b) => (b.lastUpdatedAt || '').localeCompare(a.lastUpdatedAt || ''));
+}
+
+/**
+ * Memulihkan dokumen yang terhapus kembali ke store "documents"
+ * dengan ID asli sehingga seluruh riwayat revisinya tetap terhubung.
+ */
+export async function restoreDeletedDocument(documentId, authorId = 'user_owner_local') {
+  const existing = await getDocument(documentId);
+  if (existing) return existing;
+
+  const revs = await listRevisions(documentId);
+  if (!revs.length) {
+    throw new Error('Riwayat revisi tidak ditemukan untuk dokumen ini.');
+  }
+  const latest = revs[0];
+  const earliest = revs[revs.length - 1];
+  const now = nowIso();
+  const nextVersion = Number(latest.version || 1) + 1;
+
+  const restored = {
+    id: documentId,
+    title: latest.title || 'Dokumen Dipulihkan',
+    content: latest.content || '',
+    category: 'Umum',
+    tags: ['dipulihkan'],
+    workspace: WORKSPACES.PERSONAL,
+    groupId: null,
+    ownerId: authorId,
+    status: DOC_STATUS.DRAFT,
+    locked: false,
+    version: nextVersion,
+    hasConflict: false,
+    isSimulation: false,
+    metadata: { restoredFromTrashAt: now },
+    createdAt: earliest.createdAt || now,
+    updatedAt: now,
+  };
+
+  await putRecord(STORES.DOCUMENTS, restored);
+  await createRevision({
+    documentId: restored.id,
+    title: restored.title,
+    content: restored.content,
+    authorId,
+    note: `Dokumen dipulihkan dari tab Terhapus (berdasarkan v${latest.version || 1})`,
+    source: 'restore_deleted',
+    version: nextVersion,
+  });
+  await enqueueSync({ entityType: 'document', entityId: restored.id, action: 'restore_deleted' });
+  return restored;
+}
+
+/**
  * Pencarian dokumen lintas judul, isi Arab, kategori, tag, pemilik, tanggal, dan ruang kerja.
  * Tidak pernah mengubah teks asli yang tersimpan.
  */
