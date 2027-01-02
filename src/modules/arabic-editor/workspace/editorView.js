@@ -915,7 +915,7 @@ export async function renderEditorView(container, params) {
       }
     });
 
-    const updateFontSize = (val) => {
+    const updateFontSize = (val, persist = false) => {
       const num = Number(val);
       if (!Number.isFinite(num)) return;
       fontSize = Math.max(14, Math.min(72, Math.round(num)));
@@ -926,9 +926,10 @@ export async function renderEditorView(container, params) {
       applyTextareaStyle();
       const sample = container.querySelector('#ed-style-sample');
       if (sample) sample.style.fontSize = `${fontSize}px`;
+      if (persist) saveSettings({ fontSize });
     };
 
-    const updateLineHeight = (val) => {
+    const updateLineHeight = (val, persist = false) => {
       const num = Number(val);
       if (!Number.isFinite(num)) return;
       lineHeight = Math.max(1.2, Math.min(3.5, Math.round(num * 10) / 10));
@@ -937,11 +938,13 @@ export async function renderEditorView(container, params) {
       applyTextareaStyle();
       const sample = container.querySelector('#ed-style-sample');
       if (sample) sample.style.lineHeight = String(lineHeight);
+      if (persist) saveSettings({ lineHeight });
     };
 
     // Settings controls inside floating sheet
-    container.querySelector('#ed-kb-mode')?.addEventListener('change', (e) => {
+    container.querySelector('#ed-kb-mode')?.addEventListener('change', async (e) => {
       keyboardMode = e.target.value;
+      await saveSettings({ defaultKeyboard: keyboardMode });
       renderFullscreen();
     });
     container.querySelector('#ed-font')?.addEventListener('change', async (e) => {
@@ -951,14 +954,15 @@ export async function renderEditorView(container, params) {
       const sample = container.querySelector('#ed-style-sample');
       if (sample) sample.style.fontFamily = resolveFontCss(fontId, fonts);
     });
-    container.querySelector('#ed-font-size')?.addEventListener('input', (e) => updateFontSize(e.target.value));
-    container.querySelector('#ed-font-size')?.addEventListener('change', (e) => updateFontSize(e.target.value));
-    container.querySelector('#ed-size-dec')?.addEventListener('click', () => updateFontSize(fontSize - 2));
-    container.querySelector('#ed-size-inc')?.addEventListener('click', () => updateFontSize(fontSize + 2));
-    container.querySelector('#ed-line-height')?.addEventListener('input', (e) => updateLineHeight(e.target.value));
-    container.querySelector('#ed-line-height')?.addEventListener('change', (e) => updateLineHeight(e.target.value));
-    container.querySelector('#ed-align')?.addEventListener('change', (e) => {
+    container.querySelector('#ed-font-size')?.addEventListener('input', (e) => updateFontSize(e.target.value, false));
+    container.querySelector('#ed-font-size')?.addEventListener('change', (e) => updateFontSize(e.target.value, true));
+    container.querySelector('#ed-size-dec')?.addEventListener('click', () => updateFontSize(fontSize - 2, true));
+    container.querySelector('#ed-size-inc')?.addEventListener('click', () => updateFontSize(fontSize + 2, true));
+    container.querySelector('#ed-line-height')?.addEventListener('input', (e) => updateLineHeight(e.target.value, false));
+    container.querySelector('#ed-line-height')?.addEventListener('change', (e) => updateLineHeight(e.target.value, true));
+    container.querySelector('#ed-align')?.addEventListener('change', async (e) => {
       textAlign = e.target.value;
+      await saveSettings({ textAlign });
       applyTextareaStyle();
       const sample = container.querySelector('#ed-style-sample');
       if (sample) sample.style.textAlign = textAlign;
@@ -974,6 +978,7 @@ export async function renderEditorView(container, params) {
           cssFamily: `"${uploaded.fontFamily}", "Traditional Arabic", serif`,
         });
         fontId = uploaded.id;
+        await saveSettings({ defaultFont: fontId, defaultHarakatFont: 'follow' });
         showToast(`Font "${uploaded.name}" dimuat & disimpan lokal.`, 'success');
         renderFullscreen();
       } catch (err) {
