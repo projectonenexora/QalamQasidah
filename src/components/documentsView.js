@@ -297,7 +297,6 @@ export async function renderDocumentsView(container) {
                     <div class="grid grid--2" style="gap:0.5rem;">
                       <button type="button" class="btn btn--primary btn--sm" data-export-fmt="docx">Word (.docx)</button>
                       <button type="button" class="btn btn--primary btn--sm" data-export-fmt="pdf">PDF (.pdf)</button>
-                      <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="word">Word Lama (.doc)</button>
                       <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="html">HTML (.html)</button>
                       <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="txt">Teks (.txt)</button>
                       <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="md">Markdown (.md)</button>

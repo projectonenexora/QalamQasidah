@@ -7,8 +7,10 @@ import { loadSettings, saveSettings } from '../services/settings.js';
 import {
   checkDatabaseIntegrity,
   getStorageEstimate,
+  getStorageStatus,
   resetDatabaseForSimulation,
 } from '../services/storage.js';
+import { loadSimulationDataset } from '../services/simulation.js';
 import {
   exportBackupToFile,
   validateBackup,
@@ -33,6 +35,7 @@ export async function renderSettingsView(container) {
       getAllAvailableFonts(),
     ]);
     const net = getNetworkStatus();
+    const storageStatus = getStorageStatus();
     const logs = getLogs();
 
     container.innerHTML = `
@@ -114,7 +117,14 @@ export async function renderSettingsView(container) {
         </div>
 
         <div class="card">
-          <h2 class="section-title" style="font-size:1rem;margin-bottom:0.65rem;">Status Penyimpanan &amp; Integritas</h2>
+          <h2 class="section-title" style="font-size:1rem;margin-bottom:0.65rem;">Status Penyimpanan &amp; Keamanan Data</h2>
+          <div class="notice" style="margin-bottom:0.75rem;">
+            <p class="notice__body">
+              ${escapeHtml(storageStatus.label)}. Seluruh dokumen pribadi tetap lokal di perangkat,
+              tidak dikirim ke server tanpa izin eksplisit, dan dapat di-backup dalam format JSON
+              ber-checksum SHA-256.
+            </p>
+          </div>
           <div class="info-list">
             <div class="info-row">
               <span class="info-row__key">Database IndexedDB</span>
@@ -138,8 +148,10 @@ export async function renderSettingsView(container) {
             </div>
           </div>
           <div class="row" style="margin-top:0.85rem;">
+            <button type="button" class="btn btn--secondary btn--sm" id="s-load-sim">Muat Data Simulasi</button>
             <button type="button" class="btn btn--danger btn--sm" id="s-reset-db">Reset Database (Khusus Simulasi)</button>
           </div>
+          <p class="card__note" style="margin-top:0.45rem;">Data simulasi bertanda <strong>[SIMULASI]</strong> (bukan teks qasidah asli) untuk mencoba seluruh fitur.</p>
         </div>
 
         <div class="card">
@@ -207,6 +219,18 @@ export async function renderSettingsView(container) {
         render();
       } catch (err) {
         showToast(err?.message || 'Restore gagal.', 'error');
+      }
+    });
+
+    container.querySelector('#s-load-sim')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        await loadSimulationDataset();
+        showToast('Data simulasi berhasil dimuat ke IndexedDB.', 'success');
+        render();
+      } catch (err) {
+        showToast(err?.message || 'Gagal memuat data simulasi.', 'error');
+        e.currentTarget.disabled = false;
       }
     });
 

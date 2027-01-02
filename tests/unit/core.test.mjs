@@ -26,7 +26,6 @@ import { detectUncertainSpans } from '../../src/services/ocr.js';
 import { validateFontFile } from '../../src/modules/arabic-editor/typography/fonts.js';
 import { validateImageFile } from '../../src/services/manuscripts.js';
 import {
-  buildWordDocHtml,
   buildTxtContent,
   buildMarkdownContent,
 } from '../../src/services/exporter.js';
@@ -174,14 +173,8 @@ test('Batas maksimal 2 harakat per huruf', () => {
   assert.equal(getMarksBeforeCursor(`ب${shaddah}${fathah}`, 3), `${shaddah}${fathah}`);
 });
 
-test('Ekspor Word (.doc A4 RTL), TXT, dan Markdown', () => {
+test('Ekspor TXT dan Markdown menyertakan metadata font', () => {
   const doc = { title: 'Uji Ekspor', category: 'Shalawat', tags: ['uji'], version: 2, content: 'بِسْمِ اللّٰهِ' };
-  const word = buildWordDocHtml(doc, { fontName: 'Scheherazade New', harakatFontName: 'Amiri (Naskh Klasik)' });
-  assert.ok(word.includes('210mm 297mm'));
-  assert.ok(word.includes('dir="rtl"'));
-  assert.ok(word.includes('بِسْمِ اللّٰهِ'));
-  assert.ok(word.includes('Font: Scheherazade New'));
-  assert.ok(word.includes('Style Harakat: Amiri (Naskh Klasik)'));
   assert.ok(buildTxtContent(doc, { fontName: 'Scheherazade New' }).includes('Font: Scheherazade New'));
   assert.ok(buildMarkdownContent(doc, { fontName: 'Scheherazade New' }).includes('Font**: Scheherazade New'));
 });
