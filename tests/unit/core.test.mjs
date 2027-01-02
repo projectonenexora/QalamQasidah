@@ -175,10 +175,12 @@ test('Batas maksimal 2 harakat per huruf', () => {
 
 test('Ekspor Word (.doc A4 RTL), TXT, dan Markdown', () => {
   const doc = { title: 'Uji Ekspor', category: 'Shalawat', tags: ['uji'], version: 2, content: 'بِسْمِ اللّٰهِ' };
-  const word = buildWordDocHtml(doc);
+  const word = buildWordDocHtml(doc, { fontName: 'Scheherazade New', harakatFontName: 'Amiri (Naskh Klasik)' });
   assert.ok(word.includes('210mm 297mm'));
   assert.ok(word.includes('dir="rtl"'));
   assert.ok(word.includes('بِسْمِ اللّٰهِ'));
-  assert.ok(buildTxtContent(doc).includes('Uji Ekspor'));
-  assert.ok(buildMarkdownContent(doc).includes('# Uji Ekspor'));
+  assert.ok(word.includes('Font: Scheherazade New'));
+  assert.ok(word.includes('Style Harakat: Amiri (Naskh Klasik)'));
+  assert.ok(buildTxtContent(doc, { fontName: 'Scheherazade New' }).includes('Font: Scheherazade New'));
+  assert.ok(buildMarkdownContent(doc, { fontName: 'Scheherazade New' }).includes('Font**: Scheherazade New'));
 });

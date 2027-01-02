@@ -14,6 +14,8 @@ import {
   DOC_STATUS,
 } from '../services/documents.js';
 import { exportDocument } from '../services/exporter.js';
+import { loadSettings } from '../services/settings.js';
+import { getAllAvailableFonts, resolveFontCss } from '../modules/arabic-editor/typography/fonts.js';
 import {
   WORKSPACES,
   ensureDefaultGroup,
@@ -389,8 +391,20 @@ export async function renderDocumentsView(container) {
         const doc = docs.find((d) => d.id === state.exportDocId);
         const fmt = btn.dataset.exportFmt;
         try {
+          const [settings, fonts] = await Promise.all([loadSettings(), getAllAvailableFonts()]);
+          const fontObj = fonts.find((f) => f.id === settings.defaultFont) || fonts[0];
+          const harakatObj =
+            settings.defaultHarakatFont && settings.defaultHarakatFont !== 'follow'
+              ? fonts.find((f) => f.id === settings.defaultHarakatFont)
+              : null;
           const revisions = fmt === 'json' ? await listRevisions(doc.id) : [];
-          const outName = exportDocument(doc, fmt, { revisions, pageSize: 'A4' });
+          const outName = exportDocument(doc, fmt, {
+            revisions,
+            pageSize: 'A4',
+            fontName: fontObj?.name || 'Amiri (Naskh Klasik)',
+            fontCss: resolveFontCss(fontObj?.id, fonts),
+            harakatFontName: harakatObj ? harakatObj.name : 'Ikuti Font Utama',
+          });
           state.exportDocId = null;
           showToast(`Ekspor berhasil: ${outName}`, 'success');
           render();

@@ -34,15 +34,25 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function buildWordDocHtml(doc, { pageSize = 'A4' } = {}) {
+export function buildWordDocHtml(
+  doc,
+  {
+    pageSize = 'A4',
+    fontName = 'Amiri (Naskh Klasik)',
+    fontCss = "'Amiri','Traditional Arabic','Noto Naskh Arabic',serif",
+    harakatFontName = 'Ikuti Font Utama',
+  } = {}
+) {
   const safeTitle = escapeHtml(doc?.title || 'Qasidah');
   const safeCategory = escapeHtml(doc?.category || 'Umum');
+  const safeFontName = escapeHtml(fontName);
+  const safeHarakatName = escapeHtml(harakatFontName);
   const tags = Array.isArray(doc?.tags) && doc.tags.length ? escapeHtml(doc.tags.join(', ')) : '—';
   const paragraphs = String(doc?.content || '')
     .split(/\n/)
     .map(
       (line) =>
-        `<p dir="rtl" style="font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',serif;font-size:20pt;line-height:2;text-align:right;margin:0 0 8pt 0;">${escapeHtml(line) || '&nbsp;'}</p>`
+        `<p dir="rtl" style="font-family:${escapeHtml(fontCss)};font-size:20pt;line-height:2;text-align:right;margin:0 0 8pt 0;">${escapeHtml(line) || '&nbsp;'}</p>`
     )
     .join('\n');
 
@@ -70,7 +80,7 @@ export function buildWordDocHtml(doc, { pageSize = 'A4' } = {}) {
       margin: 20mm 18mm 20mm 18mm;
     }
     body {
-      font-family: 'Amiri', 'Traditional Arabic', 'Noto Naskh Arabic', serif;
+      font-family: ${escapeHtml(fontCss)};
       direction: rtl;
       color: #111111;
     }
@@ -87,10 +97,20 @@ export function buildWordDocHtml(doc, { pageSize = 'A4' } = {}) {
     }
     .doc-meta {
       font-family: 'Segoe UI', Arial, sans-serif;
-      font-size: 9pt;
+      font-size: 8.5pt;
       color: #555555;
       direction: ltr;
       margin: 0;
+    }
+    .doc-footer {
+      margin-top: 24pt;
+      padding-top: 6pt;
+      border-top: 0.75pt solid #DDDDDD;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 8pt;
+      color: #666666;
+      direction: ltr;
+      text-align: center;
     }
   </style>
 </head>
@@ -100,14 +120,22 @@ export function buildWordDocHtml(doc, { pageSize = 'A4' } = {}) {
     <p class="doc-meta">Kategori: ${safeCategory} | Tag: ${tags} | Versi: v${doc?.version || 1} | Kertas: ${pageSize}</p>
   </div>
   ${paragraphs}
+  <div class="doc-footer">
+    Font: ${safeFontName} &middot; Style Harakat: ${safeHarakatName} &middot; Kertas: ${pageSize}<br/>
+    Jika tampilan huruf berubah saat dibuka di Word, instal font "${safeFontName}" pada perangkat Anda.
+  </div>
 </body>
 </html>`;
 }
 
-export function buildTxtContent(doc) {
+export function buildTxtContent(
+  doc,
+  { fontName = 'Amiri (Naskh Klasik)', harakatFontName = 'Ikuti Font Utama' } = {}
+) {
   return [
     doc?.title || 'Qasidah',
     `Kategori: ${doc?.category || 'Umum'} | Versi: v${doc?.version || 1}`,
+    `Font: ${fontName} | Style Harakat: ${harakatFontName}`,
     `Diperbarui: ${formatTanggalID(doc?.updatedAt)}`,
     '—'.repeat(32),
     '',
@@ -115,13 +143,17 @@ export function buildTxtContent(doc) {
   ].join('\n');
 }
 
-export function buildMarkdownContent(doc) {
+export function buildMarkdownContent(
+  doc,
+  { fontName = 'Amiri (Naskh Klasik)', harakatFontName = 'Ikuti Font Utama' } = {}
+) {
   const tags = Array.isArray(doc?.tags) && doc.tags.length ? doc.tags.join(', ') : '—';
   return [
     `# ${doc?.title || 'Qasidah'}`,
     '',
     `- **Kategori**: ${doc?.category || 'Umum'}`,
     `- **Tag**: ${tags}`,
+    `- **Font**: ${fontName} (Harakat: ${harakatFontName})`,
     `- **Versi**: v${doc?.version || 1}`,
     `- **Diperbarui**: ${formatTanggalID(doc?.updatedAt)}`,
     '',
@@ -132,13 +164,24 @@ export function buildMarkdownContent(doc) {
   ].join('\n');
 }
 
-export function exportDocument(doc, format, { revisions = [], pageSize = 'A4' } = {}) {
+export function exportDocument(
+  doc,
+  format,
+  {
+    revisions = [],
+    pageSize = 'A4',
+    fontName = 'Amiri (Naskh Klasik)',
+    fontCss = "'Amiri','Traditional Arabic','Noto Naskh Arabic',serif",
+    harakatFontName = 'Ikuti Font Utama',
+  } = {}
+) {
   if (!doc) throw new Error('Dokumen tidak ditemukan.');
   const base = sanitizeFilename(doc.title);
+  const footerInfo = `${doc.category || 'Umum'} | Font: ${fontName} (Harakat: ${harakatFontName})`;
 
   switch (format) {
     case 'word': {
-      const html = '\ufeff' + buildWordDocHtml(doc, { pageSize });
+      const html = '\ufeff' + buildWordDocHtml(doc, { pageSize, fontName, fontCss, harakatFontName });
       triggerDownload(
         new Blob([html], { type: 'application/msword;charset=utf-8' }),
         `${base}.doc`
@@ -149,10 +192,11 @@ export function exportDocument(doc, format, { revisions = [], pageSize = 'A4' } 
       const html = buildArabicTextPdfHtml({
         title: doc.title,
         content: doc.content,
+        fontFamily: fontCss,
         pageSize,
         marginMm: 18,
         headerText: 'QASIDAH STUDIO',
-        footerText: doc.category || 'Umum',
+        footerText: footerInfo,
       });
       openPrintablePdfWindow(html);
       return `${base}.pdf (pratinjau cetak)`;
@@ -161,10 +205,11 @@ export function exportDocument(doc, format, { revisions = [], pageSize = 'A4' } 
       const html = buildArabicTextPdfHtml({
         title: doc.title,
         content: doc.content,
+        fontFamily: fontCss,
         pageSize,
         marginMm: 18,
         headerText: 'QASIDAH STUDIO',
-        footerText: doc.category || 'Umum',
+        footerText: footerInfo,
       });
       triggerDownload(
         new Blob([html], { type: 'text/html;charset=utf-8' }),
@@ -173,7 +218,7 @@ export function exportDocument(doc, format, { revisions = [], pageSize = 'A4' } 
       return `${base}.html`;
     }
     case 'txt': {
-      const txt = '\ufeff' + buildTxtContent(doc);
+      const txt = '\ufeff' + buildTxtContent(doc, { fontName, harakatFontName });
       triggerDownload(
         new Blob([txt], { type: 'text/plain;charset=utf-8' }),
         `${base}.txt`
@@ -181,7 +226,7 @@ export function exportDocument(doc, format, { revisions = [], pageSize = 'A4' } 
       return `${base}.txt`;
     }
     case 'md': {
-      const md = buildMarkdownContent(doc);
+      const md = buildMarkdownContent(doc, { fontName, harakatFontName });
       triggerDownload(
         new Blob([md], { type: 'text/markdown;charset=utf-8' }),
         `${base}.md`
@@ -192,6 +237,7 @@ export function exportDocument(doc, format, { revisions = [], pageSize = 'A4' } 
       const payload = {
         format: 'qasidah-studio-document',
         exportedAt: new Date().toISOString(),
+        typography: { pageSize, fontName, harakatFontName },
         document: doc,
         revisions,
       };
