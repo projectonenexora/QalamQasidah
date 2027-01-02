@@ -5,7 +5,6 @@
 
 import {
   searchDocuments,
-  createDocument,
   duplicateDocument,
   archiveDocument,
   deleteDocument,
@@ -244,12 +243,8 @@ export async function renderDocumentsView(container) {
       });
     });
 
-    container.querySelector('#doc-create-btn')?.addEventListener('click', async () => {
-      const doc = await createDocument({
-        title: 'Qasidah Baru',
-        workspace: state.workspace === WORKSPACES.GROUP ? WORKSPACES.GROUP : WORKSPACES.PERSONAL,
-      });
-      navigateTo('editor', { id: doc.id });
+    container.querySelector('#doc-create-btn')?.addEventListener('click', () => {
+      navigateTo('editor');
     });
 
     container.querySelector('#doc-search')?.addEventListener('input', (e) => {
