@@ -62,6 +62,7 @@ export async function renderEditorView(container, params) {
   let vkbLayout = 'qwerty'; // 'qwerty' | 'arabic101'
   let vkbShift = false;
   let tashkeelMode = false; // Mode Pemberian Harakat (berlaku untuk SEMUA mode keyboard)
+  let enableTapVowelize = Boolean(settings.enableTapVowelize); // default false: mode biasa (kursor + harakat)
   let enablePhraseStrip = Boolean(settings.enablePhraseStrip);
   let customPhrases = Array.isArray(settings.customPhrases) ? [...settings.customPhrases] : [];
   let tkLineIdx = 0;
@@ -504,18 +505,22 @@ export async function renderEditorView(container, params) {
             <div class="field" style="margin-bottom:0.65rem;">
               <div id="ed-style-sample" dir="rtl" lang="ar" style="padding:0.5rem 0.7rem;border-radius:8px;border:1px solid var(--color-border);background:var(--color-surface-muted);font-family:${escapeHtml(cssFont)};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};max-height:92px;overflow:hidden;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
             </div>
-            ${
-              keyboardMode === 'virtual'
-                ? `
-                  <div class="toggle-box" aria-label="Fitur Bantu Virtual Keyboard">
+            <div class="toggle-box" aria-label="Fitur Bantu Penulisan">
+              <label class="toggle-row">
+                <span>Mode Ketuk Huruf (Chip) saat Beri Harakat</span>
+                <input type="checkbox" id="ed-toggle-tashkeel-chip" ${enableTapVowelize ? 'checked' : ''} />
+              </label>
+              ${
+                keyboardMode === 'virtual'
+                  ? `
                     <label class="toggle-row">
                       <span>Chip Frasa Qasidah (1-Tap)</span>
                       <input type="checkbox" id="ed-toggle-phrases" ${enablePhraseStrip ? 'checked' : ''} />
                     </label>
-                  </div>
-                `
-                : ''
-            }
+                  `
+                  : ''
+              }
+            </div>
             <div class="row" style="gap:0.4rem;">
               <button type="button" class="btn btn--secondary btn--sm" id="ed-undo">Urungkan</button>
               <button type="button" class="btn btn--secondary btn--sm" id="ed-redo">Ulangi</button>
@@ -678,6 +683,41 @@ export async function renderEditorView(container, params) {
   }
 
   function renderTashkeelBodyHtml() {
+    const cssFontEsc = escapeHtml(resolveFontCss(fontId, fonts));
+
+    // Mode Biasa (DEFAULT): tetap memakai textarea & kursor biasa, keyboard virtual tertutup,
+    // seluruh 12 tombol harakat besar + tombol geser kursor ◀ (Kiri) / ▶ (Kanan) tepat di bawah.
+    if (!enableTapVowelize) {
+      return `
+        <textarea
+          id="ed-textarea"
+          class="ed-canvas"
+          dir="${keyboardMode === 'standard' ? 'ltr' : 'rtl'}"
+          lang="${keyboardMode === 'standard' ? 'id' : 'ar'}"
+          inputmode="none"
+          placeholder="اكتب القصيدة هنا..."
+          ${doc.locked ? 'readonly' : ''}
+          style="font-family:${cssFontEsc};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};"
+        >${escapeHtml(doc.content || '')}</textarea>
+        <div class="ed-statusbar">
+          <span id="ed-stats"></span>
+          <span id="ed-unicode-warn" style="color:var(--color-accent);display:none;"></span>
+        </div>
+        <div class="vkb-dock vkb-dock--flush" aria-label="Panel Pemberian Harakat">
+          <div class="harakat-bar harakat-grid-6">
+            ${renderAllHarakatOnlyButtons()}
+          </div>
+          <div class="tashkeel-controls">
+            <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-undo" title="Urungkan">↩</button>
+            <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-next-char" title="Geser kursor ke kiri (huruf berikutnya)">◀</button>
+            <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-prev-char" title="Geser kursor ke kanan (huruf sebelumnya)">▶</button>
+            <button type="button" class="btn btn--secondary" id="tk-backspace">⌫ Hapus</button>
+            <button type="button" class="btn btn--primary" id="tk-done">Selesai ✓</button>
+          </div>
+        </div>
+      `;
+    }
+
     const lines = String(doc.content || '').split('\n');
     if (tkLineIdx >= lines.length) tkLineIdx = Math.max(0, lines.length - 1);
     const currentLine = lines[tkLineIdx] || '';
@@ -690,7 +730,6 @@ export async function renderEditorView(container, params) {
       tkClusterIdx = next >= 0 ? next : 0;
     }
 
-    const cssFontEsc = escapeHtml(resolveFontCss(fontId, fonts));
     const tokensHtml = clusters.length
       ? clusters
           .map((c, idx) => {
@@ -719,8 +758,8 @@ export async function renderEditorView(container, params) {
         </div>
         <div class="tashkeel-controls">
           <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-undo" title="Urungkan">↩</button>
-          <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-prev-char" title="Mundur 1 huruf">▶</button>
-          <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-next-char" title="Lewati 1 huruf">◀</button>
+          <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-next-char" title="Geser ke kiri (huruf berikutnya)">◀</button>
+          <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-prev-char" title="Geser ke kanan (huruf sebelumnya)">▶</button>
           <button type="button" class="btn btn--secondary" id="tk-clear-marks">Hapus Harakat</button>
           <button type="button" class="btn btn--primary" id="tk-done">Selesai ✓</button>
         </div>
@@ -1031,6 +1070,11 @@ export async function renderEditorView(container, params) {
       subPanel = null;
       renderFullscreen();
     });
+    container.querySelector('#ed-toggle-tashkeel-chip')?.addEventListener('change', async (e) => {
+      enableTapVowelize = e.target.checked;
+      await saveSettings({ enableTapVowelize });
+      renderFullscreen();
+    });
     container.querySelector('#ed-toggle-phrases')?.addEventListener('change', async (e) => {
       enablePhraseStrip = e.target.checked;
       await saveSettings({ enablePhraseStrip });
@@ -1061,8 +1105,32 @@ export async function renderEditorView(container, params) {
       renderFullscreen();
     });
 
-    // Tap-to-Vowelize (Beri Harakat) listeners
-    if (isTashkeelActive) {
+    // Mode Pemberian Harakat listeners (baik mode Biasa/default maupun mode Ketuk Huruf/chip)
+    if (isTashkeelActive && !enableTapVowelize) {
+      container.querySelectorAll('[data-tk-harakat]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => handleInsert(btn.dataset.tkHarakat));
+      });
+      container.querySelector('#tk-next-char')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      container.querySelector('#tk-next-char')?.addEventListener('click', () => moveCursorVisual('left'));
+      container.querySelector('#tk-prev-char')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      container.querySelector('#tk-prev-char')?.addEventListener('click', () => moveCursorVisual('right'));
+      container.querySelector('#tk-backspace')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      container.querySelector('#tk-backspace')?.addEventListener('click', handleBackspace);
+      container.querySelector('#tk-undo')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      container.querySelector('#tk-undo')?.addEventListener('click', () => {
+        if (undoStack.length <= 1) return;
+        redoStack.push(undoStack.pop());
+        doc.content = undoStack[undoStack.length - 1];
+        if (area) area.value = doc.content;
+        updateStats();
+        scheduleAutosave();
+      });
+      container.querySelector('#tk-done')?.addEventListener('click', () => {
+        tashkeelMode = false;
+        renderFullscreen();
+      });
+    } else if (isTashkeelActive && enableTapVowelize) {
       const getCurrentClusters = () => {
         const lines = String(doc.content || '').split('\n');
         const clusters = splitArabicClusters(lines[tkLineIdx] || '');

@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   paragraphSpacing: 16,
   textAlign: 'right',
   defaultKeyboard: 'arabic', // 'standard' | 'regular' | 'arabic' | 'virtual'
-  enableTapVowelize: false,
+  enableTapVowelize: false, // false = mode biasa (kursor + harakat), true = mode ketuk huruf (chip)
   enablePhraseStrip: false,
   customPhrases: [],
   autosaveEnabled: true,
