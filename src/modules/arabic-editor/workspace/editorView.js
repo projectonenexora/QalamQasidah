@@ -220,17 +220,6 @@ export async function renderEditorView(container, params) {
     const prevScrollTop = area.scrollTop;
     const start = area.selectionStart ?? area.value.length;
     const end = area.selectionEnd ?? start;
-
-    // Aturan: maksimal 2 harakat per huruf (hanya berlaku bila menyisipkan harakat tunggal)
-    if (isArabicCombiningMark(textToInsert)) {
-      const existingMarks = getMarksBeforeCursor(area.value, start);
-      const check = applyHarakatLimit(existingMarks, textToInsert);
-      if (!check.allowed) {
-        showToast(check.reason, 'warn');
-        return;
-      }
-    }
-
     pushUndo(area.value);
 
     const { value, cursorStart, cursorEnd } = backspaceAtCursor(area.value, start, end);
