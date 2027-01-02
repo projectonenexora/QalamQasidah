@@ -731,6 +731,28 @@ body.editor-fullscreen .toast-container {
 }
 .symbol-bar__tashkeel:active { opacity: 0.9; transform: scale(0.98); }
 
+/* Bar pilih Style Khat Harakat di dalam Mode Pemberian Harakat */
+.tk-style-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+.tk-style-row__label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.tk-style-row__select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.28rem 0.5rem;
+  font-size: 0.78rem;
+}
+
 /* Grid 6 kolom lapang untuk 12 jenis harakat di Mode Pemberian Harakat */
 .harakat-grid-6 {
   grid-template-columns: repeat(6, minmax(0, 1fr));

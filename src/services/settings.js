@@ -8,6 +8,7 @@ import { nowIso } from '../utils/id.js';
 export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'light', // 'light' | 'dark'
   defaultFont: 'naskh',
+  defaultHarakatFont: 'follow', // 'follow' | fontId
   fontSize: 28,
   lineHeight: 2.1,
   paragraphSpacing: 16,
