@@ -1093,12 +1093,15 @@ export async function renderEditorView(container, params) {
       });
     };
 
-    container.querySelector('#ed-enter-tashkeel')?.addEventListener('pointerdown', (e) => e.preventDefault());
     container.querySelector('#ed-enter-tashkeel')?.addEventListener('click', () => {
       if (area) {
         doc.content = area.value;
         const pos = area.selectionStart ?? area.value.length;
         tkLineIdx = Math.max(0, area.value.slice(0, pos).split('\n').length - 1);
+        area.blur();
+      }
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
       }
       tkClusterIdx = 0;
       tashkeelMode = true;
