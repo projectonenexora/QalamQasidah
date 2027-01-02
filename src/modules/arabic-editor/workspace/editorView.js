@@ -257,10 +257,10 @@ export async function renderEditorView(container, params) {
     ).join('');
     if (!includeArrows) return h + p;
     return (
+      `<button type="button" class="harakat-btn harakat-btn--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kursor ke kanan"><span style="font-size:18px;line-height:1;">▶</span><small>Kanan</small></button>` +
+      `<button type="button" class="harakat-btn harakat-btn--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kursor ke kiri"><span style="font-size:18px;line-height:1;">◀</span><small>Kiri</small></button>` +
       h +
-      p +
-      `<button type="button" class="harakat-btn" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kursor ke kiri"><span style="font-size:20px;line-height:1;">◀</span><small>Kiri</small></button>` +
-      `<button type="button" class="harakat-btn" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kursor ke kanan"><span style="font-size:20px;line-height:1;">▶</span><small>Kanan</small></button>`
+      p
     );
   }
 
@@ -292,9 +292,7 @@ export async function renderEditorView(container, params) {
       const r3 = `<div class="vkb__row vkb__row--ltr">
         <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">101</button>
         <button type="button" class="vkb__key vkb__key--punct" data-insert="،">،</button>
-        <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi</button>
-        <button type="button" class="vkb__key vkb__key--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kiri">◀</button>
-        <button type="button" class="vkb__key vkb__key--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kanan">▶</button>
+        <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (QWERTY)</button>
         <button type="button" class="vkb__key vkb__key--punct" data-insert="؟">؟</button>
         <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
       </div>`;
@@ -329,8 +327,6 @@ export async function renderEditorView(container, params) {
       <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">QW</button>
       <button type="button" class="vkb__key vkb__key--action" id="vkb-backspace" aria-label="Hapus">⌫</button>
       <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (101)</button>
-      <button type="button" class="vkb__key vkb__key--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kiri">◀</button>
-      <button type="button" class="vkb__key vkb__key--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kanan">▶</button>
       <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
     </div>`;
     return stdRows + extraRow + bottom;
@@ -664,7 +660,7 @@ export async function renderEditorView(container, params) {
             ? `
               <div class="vkb-dock vkb-dock--flush" aria-label="Keyboard Virtual Arab dan Harakat">
                 <div class="harakat-bar harakat-bar--compact" aria-label="Toolbar Harakat dan Tanda Baca Arab">
-                  ${renderHarakatButtons()}
+                  ${renderHarakatButtons(true)}
                 </div>
                 <div class="vkb">
                   ${renderVkbKeysHtml()}

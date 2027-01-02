@@ -429,6 +429,11 @@
 }
 .harakat-btn:hover,
 .harakat-btn:active { border-color: var(--color-primary); background-color: var(--color-primary-soft); }
+.harakat-btn--arrow {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  border-color: var(--color-primary-soft);
+}
 
 .arabic-editor-area {
   width: 100%;
