@@ -10,8 +10,10 @@ import {
   deleteDocument,
   listDeletedDocumentsFromRevisions,
   restoreDeletedDocument,
+  listRevisions,
   DOC_STATUS,
 } from '../services/documents.js';
+import { exportDocument } from '../services/exporter.js';
 import {
   WORKSPACES,
   ensureDefaultGroup,
@@ -38,7 +40,8 @@ export async function renderDocumentsView(container) {
     ignoreHarakat: true,
     dateFrom: '',
     dateTo: '',
-    tab: 'docs', // 'docs' | 'group'
+    tab: 'docs', // 'docs' | 'group' | 'trash'
+    exportDocId: null,
   };
 
   async function render() {
@@ -111,6 +114,7 @@ export async function renderDocumentsView(container) {
                 </div>
                 <div class="doc-card__actions">
                   <button type="button" class="btn btn--primary btn--sm" data-action="edit" data-id="${escapeHtml(doc.id)}">Buka Editor</button>
+                  <button type="button" class="btn btn--secondary btn--sm" data-action="export" data-id="${escapeHtml(doc.id)}">Ekspor</button>
                   <button type="button" class="btn btn--secondary btn--sm" data-action="dup" data-id="${escapeHtml(doc.id)}">Gandakan</button>
                   <button type="button" class="btn btn--secondary btn--sm" data-action="archive" data-id="${escapeHtml(doc.id)}" data-archived="${doc.status === DOC_STATUS.ARCHIVED}">
                     ${doc.status === DOC_STATUS.ARCHIVED ? 'Aktifkan' : 'Arsipkan'}
@@ -275,6 +279,33 @@ export async function renderDocumentsView(container) {
             `
         }
       </section>
+      ${
+        state.exportDocId
+          ? (() => {
+              const target = docs.find((d) => d.id === state.exportDocId);
+              if (!target) return '';
+              return `
+                <div class="ed-sheet-backdrop" id="export-modal-backdrop">
+                  <aside class="ed-sheet" role="dialog" aria-label="Ekspor Dokumen">
+                    <div class="row row--between" style="margin-bottom:0.65rem;">
+                      <strong style="font-size:0.96rem;">Ekspor Dokumen (Kertas A4)</strong>
+                      <button type="button" class="btn btn--secondary btn--sm" id="export-modal-close">Tutup</button>
+                    </div>
+                    <p class="section-desc" style="margin-bottom:0.75rem;">${escapeHtml(target.title)}</p>
+                    <div class="grid grid--2" style="gap:0.5rem;">
+                      <button type="button" class="btn btn--primary btn--sm" data-export-fmt="word">Word (.doc)</button>
+                      <button type="button" class="btn btn--primary btn--sm" data-export-fmt="pdf">PDF (.pdf)</button>
+                      <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="html">HTML (.html)</button>
+                      <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="txt">Teks (.txt)</button>
+                      <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="md">Markdown (.md)</button>
+                      <button type="button" class="btn btn--secondary btn--sm" data-export-fmt="json">JSON (.json)</button>
+                    </div>
+                  </aside>
+                </div>
+              `;
+            })()
+          : ''
+      }
     `;
 
     // Bind events
@@ -306,6 +337,9 @@ export async function renderDocumentsView(container) {
         try {
           if (action === 'edit') {
             navigateTo('editor', { id });
+          } else if (action === 'export') {
+            state.exportDocId = id;
+            render();
           } else if (action === 'dup') {
             await duplicateDocument(id);
             showToast('Dokumen berhasil digandakan.', 'success');
@@ -336,6 +370,32 @@ export async function renderDocumentsView(container) {
           }
         } catch (err) {
           showToast(err?.message || 'Aksi gagal.', 'error');
+        }
+      });
+    });
+
+    container.querySelector('#export-modal-close')?.addEventListener('click', () => {
+      state.exportDocId = null;
+      render();
+    });
+    container.querySelector('#export-modal-backdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'export-modal-backdrop') {
+        state.exportDocId = null;
+        render();
+      }
+    });
+    container.querySelectorAll('[data-export-fmt]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const doc = docs.find((d) => d.id === state.exportDocId);
+        const fmt = btn.dataset.exportFmt;
+        try {
+          const revisions = fmt === 'json' ? await listRevisions(doc.id) : [];
+          const outName = exportDocument(doc, fmt, { revisions, pageSize: 'A4' });
+          state.exportDocId = null;
+          showToast(`Ekspor berhasil: ${outName}`, 'success');
+          render();
+        } catch (err) {
+          showToast(err?.message || 'Gagal mengekspor dokumen.', 'error');
         }
       });
     });

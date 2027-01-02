@@ -25,6 +25,11 @@ import {
 import { detectUncertainSpans } from '../../src/services/ocr.js';
 import { validateFontFile } from '../../src/modules/arabic-editor/typography/fonts.js';
 import { validateImageFile } from '../../src/services/manuscripts.js';
+import {
+  buildWordDocHtml,
+  buildTxtContent,
+  buildMarkdownContent,
+} from '../../src/services/exporter.js';
 
 test('Unicode & Harakat: menyisipkan fathah tepat pada posisi kursor tanpa merusak huruf', () => {
   const base = 'بسم';
@@ -166,4 +171,14 @@ test('Batas maksimal 2 harakat per huruf', () => {
   assert.equal(r3.allowed, false);
   assert.match(r3.reason, /Maksimal 2 harakat/);
   assert.equal(getMarksBeforeCursor(`ب${shaddah}${fathah}`, 3), `${shaddah}${fathah}`);
+});
+
+test('Ekspor Word (.doc A4 RTL), TXT, dan Markdown', () => {
+  const doc = { title: 'Uji Ekspor', category: 'Shalawat', tags: ['uji'], version: 2, content: 'بِسْمِ اللّٰهِ' };
+  const word = buildWordDocHtml(doc);
+  assert.ok(word.includes('210mm 297mm'));
+  assert.ok(word.includes('dir="rtl"'));
+  assert.ok(word.includes('بِسْمِ اللّٰهِ'));
+  assert.ok(buildTxtContent(doc).includes('Uji Ekspor'));
+  assert.ok(buildMarkdownContent(doc).includes('# Uji Ekspor'));
 });
