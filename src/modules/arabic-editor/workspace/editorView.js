@@ -59,6 +59,7 @@ export async function renderEditorView(container, params) {
   let vkbLayout = 'qwerty'; // 'qwerty' | 'arabic101'
   let vkbShift = false;
   let fontId = settings.defaultFont || 'naskh';
+  let harakatFontId = 'follow'; // 'follow' | fontId
   let fontSize = Number(settings.fontSize) || 28;
   let lineHeight = Number(settings.lineHeight) || 2.1;
   let textAlign = settings.textAlign || 'right';
@@ -123,11 +124,18 @@ export async function renderEditorView(container, params) {
     }
   }
 
+  function getActiveHarakatFontCss() {
+    if (harakatFontId === 'follow') return resolveFontCss(fontId, fonts);
+    return resolveFontCss(harakatFontId, fonts);
+  }
+
   function applyTextareaStyle() {
     const area = container.querySelector('#ed-textarea');
     const cssFont = resolveFontCss(fontId, fonts);
+    const harakatCss = getActiveHarakatFontCss();
+    const combinedFont = harakatFontId === 'follow' ? cssFont : `${cssFont}, ${harakatCss}`;
     if (area) {
-      area.style.fontFamily = cssFont;
+      area.style.fontFamily = combinedFont;
       area.style.fontSize = `${fontSize}px`;
       area.style.lineHeight = String(lineHeight);
       area.style.textAlign = textAlign;
@@ -135,6 +143,9 @@ export async function renderEditorView(container, params) {
       area.setAttribute('lang', keyboardMode === 'standard' ? 'id' : 'ar');
       area.setAttribute('inputmode', keyboardMode === 'virtual' ? 'none' : 'text');
     }
+    container.querySelectorAll('.harakat-btn span[lang="ar"]').forEach((sp) => {
+      sp.style.fontFamily = harakatCss;
+    });
   }
 
   function updateStats() {
@@ -239,10 +250,11 @@ export async function renderEditorView(container, params) {
   }
 
   function renderHarakatButtons(includeArrows = false) {
+    const harakatCssEsc = escapeHtml(getActiveHarakatFontCss());
     const h = ARABIC_HARAKAT.map(
       (x) => `
         <button type="button" class="harakat-btn" data-insert="${escapeHtml(x.char)}" title="${escapeHtml(x.label)}">
-          <span lang="ar">${escapeHtml(x.hint)}</span>
+          <span lang="ar" style="font-family:${harakatCssEsc};">${escapeHtml(x.hint)}</span>
           <small>${escapeHtml(x.short || x.label)}</small>
         </button>
       `
@@ -250,7 +262,7 @@ export async function renderEditorView(container, params) {
     const p = ARABIC_PUNCTUATION.map(
       (x) => `
         <button type="button" class="harakat-btn" data-insert="${escapeHtml(x.char)}" title="${escapeHtml(x.label)}">
-          <span lang="ar">${escapeHtml(x.char)}</span>
+          <span lang="ar" style="font-family:${harakatCssEsc};">${escapeHtml(x.char)}</span>
           <small>${escapeHtml(x.short || x.label)}</small>
         </button>
       `
@@ -438,6 +450,18 @@ export async function renderEditorView(container, params) {
                 <label class="field__label" for="ed-font">Font Arab (Khat)</label>
                 <select class="select" id="ed-font">
                   ${fonts.map((f) => `<option value="${escapeHtml(f.id)}" ${fontId === f.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
+                <label class="field__label" for="ed-harakat-font">Style Khat Harakat</label>
+                <select class="select" id="ed-harakat-font">
+                  <option value="follow" ${harakatFontId === 'follow' ? 'selected' : ''}>Ikuti Font Utama</option>
+                  ${fonts
+                    .filter((f) =>
+                      ['naskh', 'amiri_quran', 'scheherazade', 'noto_naskh', 'lateef', 'harmattan', 'mirza', 'ruqah'].includes(f.id) || f.isCustom
+                    )
+                    .map((f) => `<option value="${escapeHtml(f.id)}" ${harakatFontId === f.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`)
+                    .join('')}
                 </select>
               </div>
               <div class="field">
@@ -747,6 +771,10 @@ export async function renderEditorView(container, params) {
       applyTextareaStyle();
       const sample = container.querySelector('#ed-style-sample');
       if (sample) sample.style.fontFamily = resolveFontCss(fontId, fonts);
+    });
+    container.querySelector('#ed-harakat-font')?.addEventListener('change', (e) => {
+      harakatFontId = e.target.value;
+      applyTextareaStyle();
     });
     container.querySelector('#ed-font-size')?.addEventListener('input', (e) => updateFontSize(e.target.value));
     container.querySelector('#ed-font-size')?.addEventListener('change', (e) => updateFontSize(e.target.value));
