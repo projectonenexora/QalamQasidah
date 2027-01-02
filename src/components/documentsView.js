@@ -8,11 +8,19 @@ import {
   duplicateDocument,
   archiveDocument,
   deleteDocument,
+  saveDocument,
   listDeletedDocumentsFromRevisions,
   restoreDeletedDocument,
   listRevisions,
   DOC_STATUS,
 } from '../services/documents.js';
+import {
+  ARABIC_QWERTY_KEYS,
+  ARABIC_QWERTY_SHIFT_KEYS,
+  ARABIC_VIRTUAL_KEYS,
+  insertAtCursor,
+  backspaceAtCursor,
+} from '../utils/arabic.js';
 import { exportDocument } from '../services/exporter.js';
 import { loadSettings } from '../services/settings.js';
 import { getAllAvailableFonts, resolveFontCss } from '../modules/arabic-editor/typography/fonts.js';
@@ -44,7 +52,58 @@ export async function renderDocumentsView(container) {
     dateTo: '',
     tab: 'docs', // 'docs' | 'group' | 'trash'
     exportDocId: null,
+    editTitleDocId: null,
+    editTitleValue: '',
+    editTitleVkb: false,
+    editTitleShift: false,
+    editTitleLayout: 'qwerty',
   };
+
+  function renderTitleVkbHtml() {
+    if (!state.editTitleVkb) return '';
+    if (state.editTitleLayout === 'qwerty') {
+      const rows = state.editTitleShift ? ARABIC_QWERTY_SHIFT_KEYS : ARABIC_QWERTY_KEYS;
+      return `
+        <div class="vkb-dock" style="margin-top:0.55rem;">
+          <div class="vkb">
+            <div class="vkb__row vkb__row--ltr">${rows[0].map((i) => `<button type="button" class="vkb__key vkb__key--hint" data-t-insert="${escapeHtml(i.k)}"><span class="vkb__hint">${escapeHtml(i.h)}</span><span>${escapeHtml(i.k)}</span></button>`).join('')}</div>
+            <div class="vkb__row vkb__row--ltr vkb__row--indent">${rows[1].map((i) => `<button type="button" class="vkb__key vkb__key--hint" data-t-insert="${escapeHtml(i.k)}"><span class="vkb__hint">${escapeHtml(i.h)}</span><span>${escapeHtml(i.k)}</span></button>`).join('')}</div>
+            <div class="vkb__row vkb__row--ltr">
+              <button type="button" class="vkb__key vkb__key--action ${state.editTitleShift ? 'vkb__key--active' : ''}" id="t-vkb-shift">⇧</button>
+              ${rows[2].map((i) => `<button type="button" class="vkb__key vkb__key--hint" data-t-insert="${escapeHtml(i.k)}"><span class="vkb__hint">${escapeHtml(i.h)}</span><span>${escapeHtml(i.k)}</span></button>`).join('')}
+              <button type="button" class="vkb__key vkb__key--action" id="t-vkb-bs">⌫</button>
+            </div>
+            <div class="vkb__row vkb__row--ltr">
+              <button type="button" class="vkb__key vkb__key--toggle" id="t-vkb-toggle">101</button>
+              <button type="button" class="vkb__key vkb__key--arrow" data-t-cursor="left">◀</button>
+              <button type="button" class="vkb__key vkb__key--arrow" data-t-cursor="right">▶</button>
+              <button type="button" class="vkb__key vkb__key--space" data-t-insert=" ">Spasi</button>
+              <button type="button" class="vkb__key vkb__key--punct" data-t-insert="َ">ـَ</button>
+              <button type="button" class="vkb__key vkb__key--punct" data-t-insert="ِ">ـِ</button>
+              <button type="button" class="vkb__key vkb__key--punct" data-t-insert="ُ">ـُ</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    const stdRows = ARABIC_VIRTUAL_KEYS.slice(0, 3)
+      .map((row) => `<div class="vkb__row">${row.map((k) => `<button type="button" class="vkb__key" data-t-insert="${escapeHtml(k)}">${escapeHtml(k)}</button>`).join('')}</div>`)
+      .join('');
+    return `
+      <div class="vkb-dock" style="margin-top:0.55rem;">
+        <div class="vkb">
+          ${stdRows}
+          <div class="vkb__row vkb__row--ltr">
+            <button type="button" class="vkb__key vkb__key--toggle" id="t-vkb-toggle">QW</button>
+            <button type="button" class="vkb__key vkb__key--action" id="t-vkb-bs">⌫</button>
+            <button type="button" class="vkb__key vkb__key--arrow" data-t-cursor="left">◀</button>
+            <button type="button" class="vkb__key vkb__key--arrow" data-t-cursor="right">▶</button>
+            <button type="button" class="vkb__key vkb__key--space" data-t-insert=" ">Spasi</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
   async function render() {
     const [docs, deletedDocs, members, perms] = await Promise.all([
@@ -116,6 +175,7 @@ export async function renderDocumentsView(container) {
                 </div>
                 <div class="doc-card__actions">
                   <button type="button" class="btn btn--primary btn--sm" data-action="edit" data-id="${escapeHtml(doc.id)}">Buka Editor</button>
+                  <button type="button" class="btn btn--secondary btn--sm" data-action="edit-title" data-id="${escapeHtml(doc.id)}">Edit Judul</button>
                   <button type="button" class="btn btn--secondary btn--sm" data-action="export" data-id="${escapeHtml(doc.id)}">Ekspor</button>
                   <button type="button" class="btn btn--secondary btn--sm" data-action="dup" data-id="${escapeHtml(doc.id)}">Gandakan</button>
                   <button type="button" class="btn btn--secondary btn--sm" data-action="archive" data-id="${escapeHtml(doc.id)}" data-archived="${doc.status === DOC_STATUS.ARCHIVED}">
@@ -282,6 +342,43 @@ export async function renderDocumentsView(container) {
         }
       </section>
       ${
+        state.editTitleDocId
+          ? `
+            <div class="ed-sheet-backdrop" id="title-modal-backdrop">
+              <aside class="ed-sheet ed-sheet--wide" role="dialog" aria-label="Edit Judul Dokumen">
+                <div class="row row--between" style="margin-bottom:0.65rem;">
+                  <strong style="font-size:0.96rem;">Edit Judul Dokumen</strong>
+                  <button type="button" class="btn btn--secondary btn--sm" id="title-modal-close">Tutup</button>
+                </div>
+                <form id="title-edit-form" style="display:flex;flex-direction:column;gap:0.6rem;">
+                  <div class="row" style="gap:0.4rem;">
+                    <input
+                      class="input"
+                      style="flex:1;font-size:1.05rem;"
+                      id="title-edit-input"
+                      dir="${state.editTitleVkb ? 'rtl' : 'auto'}"
+                      lang="${state.editTitleVkb ? 'ar' : 'id'}"
+                      inputmode="${state.editTitleVkb ? 'none' : 'text'}"
+                      value="${escapeHtml(state.editTitleValue)}"
+                      placeholder="Masukkan judul qasidah..."
+                      required
+                    />
+                    <button type="button" class="btn ${state.editTitleVkb ? 'btn--primary' : 'btn--secondary'} btn--sm" id="title-vkb-open">
+                      ${state.editTitleVkb ? 'Tutup Keyboard' : 'Keyboard Arab'}
+                    </button>
+                  </div>
+                  <div id="title-vkb-host">${renderTitleVkbHtml()}</div>
+                  <div class="row" style="margin-top:0.2rem;">
+                    <button type="submit" class="btn btn--primary btn--sm">Simpan Judul</button>
+                    <button type="button" class="btn btn--secondary btn--sm" id="title-modal-cancel">Batal</button>
+                  </div>
+                </form>
+              </aside>
+            </div>
+          `
+          : ''
+      }
+      ${
         state.exportDocId
           ? (() => {
               const target = docs.find((d) => d.id === state.exportDocId);
@@ -339,6 +436,13 @@ export async function renderDocumentsView(container) {
         try {
           if (action === 'edit') {
             navigateTo('editor', { id });
+          } else if (action === 'edit-title') {
+            const target = docs.find((d) => d.id === id);
+            state.editTitleDocId = id;
+            state.editTitleValue = target?.title || '';
+            state.editTitleVkb = false;
+            state.editTitleShift = false;
+            render();
           } else if (action === 'export') {
             state.exportDocId = id;
             render();
@@ -375,6 +479,103 @@ export async function renderDocumentsView(container) {
         }
       });
     });
+
+    const closeTitleModal = () => {
+      state.editTitleDocId = null;
+      state.editTitleVkb = false;
+      render();
+    };
+    const bindTitleVkb = () => {
+      const host = container.querySelector('#title-vkb-host');
+      const inp = container.querySelector('#title-edit-input');
+      if (!host || !inp) return;
+      host.querySelectorAll('[data-t-insert]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+          const start = inp.selectionStart ?? inp.value.length;
+          const end = inp.selectionEnd ?? start;
+          if (typeof inp.setRangeText === 'function') {
+            inp.setRangeText(btn.dataset.tInsert, start, end, 'end');
+          } else {
+            const res = insertAtCursor(inp.value, btn.dataset.tInsert, start, end);
+            inp.value = res.value;
+            inp.setSelectionRange(res.cursorStart, res.cursorEnd);
+          }
+          state.editTitleValue = inp.value;
+        });
+      });
+      host.querySelector('#t-vkb-bs')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      host.querySelector('#t-vkb-bs')?.addEventListener('click', () => {
+        const start = inp.selectionStart ?? inp.value.length;
+        const end = inp.selectionEnd ?? start;
+        const res = backspaceAtCursor(inp.value, start, end);
+        inp.value = res.value;
+        inp.setSelectionRange(res.cursorStart, res.cursorEnd);
+        state.editTitleValue = inp.value;
+      });
+      host.querySelectorAll('[data-t-cursor]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+          const delta = btn.dataset.tCursor === 'left' ? 1 : -1;
+          const pos = inp.selectionStart ?? inp.value.length;
+          const next = Math.max(0, Math.min(inp.value.length, pos + delta));
+          inp.focus();
+          inp.setSelectionRange(next, next);
+        });
+      });
+      host.querySelector('#t-vkb-shift')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      host.querySelector('#t-vkb-shift')?.addEventListener('click', () => {
+        state.editTitleShift = !state.editTitleShift;
+        host.innerHTML = renderTitleVkbHtml();
+        bindTitleVkb();
+      });
+      host.querySelector('#t-vkb-toggle')?.addEventListener('pointerdown', (e) => e.preventDefault());
+      host.querySelector('#t-vkb-toggle')?.addEventListener('click', () => {
+        state.editTitleLayout = state.editTitleLayout === 'qwerty' ? 'arabic101' : 'qwerty';
+        state.editTitleShift = false;
+        host.innerHTML = renderTitleVkbHtml();
+        bindTitleVkb();
+      });
+    };
+
+    container.querySelector('#title-edit-input')?.addEventListener('input', (e) => {
+      state.editTitleValue = e.target.value;
+    });
+    container.querySelector('#title-vkb-open')?.addEventListener('click', () => {
+      const inp = container.querySelector('#title-edit-input');
+      if (inp) state.editTitleValue = inp.value;
+      state.editTitleVkb = !state.editTitleVkb;
+      render();
+    });
+    container.querySelector('#title-modal-close')?.addEventListener('click', closeTitleModal);
+    container.querySelector('#title-modal-cancel')?.addEventListener('click', closeTitleModal);
+    container.querySelector('#title-modal-backdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'title-modal-backdrop') closeTitleModal();
+    });
+    container.querySelector('#title-edit-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = container.querySelector('#title-edit-input');
+      const nextTitle = (inp?.value || '').trim();
+      if (!nextTitle) {
+        showToast('Judul tidak boleh kosong.', 'warn');
+        inp?.focus();
+        return;
+      }
+      try {
+        await saveDocument(
+          state.editTitleDocId,
+          { title: nextTitle },
+          { note: 'Judul diperbarui dari Daftar Dokumen', source: 'manual', skipRevisionIfUnchanged: true }
+        );
+        showToast('Judul dokumen berhasil diperbarui.', 'success');
+        closeTitleModal();
+      } catch (err) {
+        showToast(err?.message || 'Gagal memperbarui judul.', 'error');
+      }
+    });
+    if (state.editTitleDocId && state.editTitleVkb) {
+      bindTitleVkb();
+    }
 
     container.querySelector('#export-modal-close')?.addEventListener('click', () => {
       state.exportDocId = null;
