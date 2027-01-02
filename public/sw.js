@@ -10,7 +10,7 @@
  * - Tidak menyentuh IndexedDB dan tidak meng-cache data pribadi pengguna.
  */
 
-const CACHE_VERSION = 'v15';
+const CACHE_VERSION = 'v16';
 const SHELL_CACHE = `qasidah-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `qasidah-assets-${CACHE_VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);

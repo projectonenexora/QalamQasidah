@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 import {
   ARABIC_HARAKAT,
+  splitArabicClusters,
+  joinArabicClusters,
   insertAtCursor,
   backspaceAtCursor,
   normalizeArabicForSearch,
@@ -136,4 +138,13 @@ test('Validasi format font & gambar', () => {
 
   assert.equal(validateImageFile({ type: 'image/png', size: 1024 }).valid, true);
   assert.equal(validateImageFile({ type: 'image/svg+xml', size: 1024 }).valid, false);
+});
+
+test('Cluster huruf Arab (Tap-to-Vowelize) menjaga round-trip Unicode utuh', () => {
+  const sample = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ';
+  const clusters = splitArabicClusters(sample);
+  assert.equal(joinArabicClusters(clusters), sample);
+  const shaddahCluster = clusters.find((c) => c.marks.includes('\u0651'));
+  assert.ok(shaddahCluster);
+  assert.equal(shaddahCluster.isArabicLetter, true);
 });

@@ -15,13 +15,16 @@ import {
   DOC_STATUS,
 } from '../../../services/documents.js';
 import { WORKSPACES } from '../../../services/workspace.js';
-import { loadSettings } from '../../../services/settings.js';
+import { loadSettings, saveSettings } from '../../../services/settings.js';
 import {
   ARABIC_HARAKAT,
   ARABIC_PUNCTUATION,
   ARABIC_VIRTUAL_KEYS,
   ARABIC_QWERTY_KEYS,
   ARABIC_QWERTY_SHIFT_KEYS,
+  DEFAULT_QASIDAH_PHRASES,
+  splitArabicClusters,
+  joinArabicClusters,
   insertAtCursor,
   backspaceAtCursor,
   inspectArabicSequence,
@@ -58,6 +61,11 @@ export async function renderEditorView(container, params) {
   let keyboardMode = settings.defaultKeyboard || 'arabic';
   let vkbLayout = 'qwerty'; // 'qwerty' | 'arabic101'
   let vkbShift = false;
+  let enableTapVowelize = Boolean(settings.enableTapVowelize);
+  let enablePhraseStrip = Boolean(settings.enablePhraseStrip);
+  let customPhrases = Array.isArray(settings.customPhrases) ? [...settings.customPhrases] : [];
+  let tkLineIdx = 0;
+  let tkClusterIdx = 0;
   let fontId = settings.defaultFont || 'naskh';
   let harakatFontId = 'follow'; // 'follow' | fontId
   let fontSize = Number(settings.fontSize) || 28;
@@ -493,6 +501,22 @@ export async function renderEditorView(container, params) {
             <div class="field" style="margin-bottom:0.65rem;">
               <div id="ed-style-sample" dir="rtl" lang="ar" style="padding:0.5rem 0.7rem;border-radius:8px;border:1px solid var(--color-border);background:var(--color-surface-muted);font-family:${escapeHtml(cssFont)};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};max-height:92px;overflow:hidden;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
             </div>
+            ${
+              keyboardMode === 'virtual'
+                ? `
+                  <div class="toggle-box" aria-label="Fitur Bantu Virtual Keyboard">
+                    <label class="toggle-row">
+                      <span>Mode Beri Harakat (Ketuk Huruf)</span>
+                      <input type="checkbox" id="ed-toggle-tashkeel" ${enableTapVowelize ? 'checked' : ''} />
+                    </label>
+                    <label class="toggle-row">
+                      <span>Chip Frasa Qasidah (1-Tap)</span>
+                      <input type="checkbox" id="ed-toggle-phrases" ${enablePhraseStrip ? 'checked' : ''} />
+                    </label>
+                  </div>
+                `
+                : ''
+            }
             <div class="row" style="gap:0.4rem;">
               <button type="button" class="btn btn--secondary btn--sm" id="ed-undo">Urungkan</button>
               <button type="button" class="btn btn--secondary btn--sm" id="ed-redo">Ulangi</button>
@@ -634,10 +658,81 @@ export async function renderEditorView(container, params) {
     return '';
   }
 
+  function renderPhraseStripHtml() {
+    if (!enablePhraseStrip || keyboardMode !== 'virtual') return '';
+    const defaultsHtml = DEFAULT_QASIDAH_PHRASES.map(
+      (p) => `<button type="button" class="phrase-chip" data-phrase="${escapeHtml(p)}">${escapeHtml(p)}</button>`
+    ).join('');
+    const customsHtml = customPhrases
+      .map(
+        (p, i) =>
+          `<span class="phrase-chip"><button type="button" data-phrase="${escapeHtml(p)}" style="font:inherit;">${escapeHtml(p)}</button><button type="button" class="phrase-chip__del" data-del-phrase="${i}" aria-label="Hapus frasa">×</button></span>`
+      )
+      .join('');
+    return `
+      <div class="phrase-strip" aria-label="Chip Frasa Qasidah 1-Tap">
+        ${customsHtml}
+        ${defaultsHtml}
+        <button type="button" class="phrase-chip phrase-chip--add" id="phrase-add-btn">+ Simpan Frasa</button>
+      </div>
+    `;
+  }
+
+  function renderTashkeelBodyHtml() {
+    const lines = String(doc.content || '').split('\n');
+    if (tkLineIdx >= lines.length) tkLineIdx = Math.max(0, lines.length - 1);
+    const currentLine = lines[tkLineIdx] || '';
+    const clusters = splitArabicClusters(currentLine);
+
+    if (!clusters.some((c) => c.isArabicLetter)) {
+      tkClusterIdx = 0;
+    } else if (!clusters[tkClusterIdx] || !clusters[tkClusterIdx].isArabicLetter) {
+      const next = clusters.findIndex((c) => c.isArabicLetter);
+      tkClusterIdx = next >= 0 ? next : 0;
+    }
+
+    const cssFontEsc = escapeHtml(resolveFontCss(fontId, fonts));
+    const tokensHtml = clusters.length
+      ? clusters
+          .map((c, idx) => {
+            if (c.base === ' ') return `<span class="tashkeel-space" aria-hidden="true"></span>`;
+            if (!c.isArabicLetter) {
+              return `<span class="tashkeel-punct" style="font-family:${cssFontEsc};font-size:${fontSize}px;">${escapeHtml(c.base + c.marks)}</span>`;
+            }
+            const active = idx === tkClusterIdx ? 'tashkeel-token--active' : '';
+            return `<button type="button" class="tashkeel-token ${active}" data-tk-idx="${idx}" style="font-family:${cssFontEsc};font-size:${fontSize}px;" lang="ar">${escapeHtml(c.base + c.marks)}</button>`;
+          })
+          .join('')
+      : `<div class="empty-state" style="width:100%;">Baris kosong. Kembali ke mode tulis atau pindah ke baris lain.</div>`;
+
+    return `
+      <div class="tashkeel-view">
+        <div class="tashkeel-nav">
+          <button type="button" class="btn btn--secondary btn--sm" id="tk-prev-line" ${tkLineIdx <= 0 ? 'disabled' : ''}>↑ Baris Sebelumnya</button>
+          <strong>Baris ${tkLineIdx + 1} / ${lines.length}</strong>
+          <button type="button" class="btn btn--secondary btn--sm" id="tk-next-line" ${tkLineIdx >= lines.length - 1 ? 'disabled' : ''}>Baris Berikutnya ↓</button>
+        </div>
+        <div class="tashkeel-canvas" lang="ar">${tokensHtml}</div>
+      </div>
+      <div class="vkb-dock vkb-dock--flush" aria-label="Panel Beri Harakat">
+        <div class="harakat-bar harakat-bar--compact">
+          ${renderHarakatButtons(false)}
+        </div>
+        <div class="tashkeel-controls">
+          <button type="button" class="btn btn--secondary" id="tk-prev-char">▶ Mundur</button>
+          <button type="button" class="btn btn--secondary" id="tk-clear-marks">Hapus Harakat</button>
+          <button type="button" class="btn btn--secondary" id="tk-next-char">Lewati ◀</button>
+          <button type="button" class="btn btn--primary" id="tk-done">Selesai ✓</button>
+        </div>
+      </div>
+    `;
+  }
+
   async function renderFullscreen() {
     syncFullscreenClass();
     const cssFont = resolveFontCss(fontId, fonts);
     const panelHtml = await renderSubPanelHtml();
+    const isTashkeelActive = keyboardMode === 'virtual' && enableTapVowelize;
 
     container.innerHTML = `
       <div class="ed-fullscreen">
@@ -645,7 +740,7 @@ export async function renderEditorView(container, params) {
           <button type="button" class="ed-topbar__btn" id="ed-back-btn" aria-label="Kembali">←</button>
           <div class="ed-topbar__meta">
             <span class="ed-topbar__title">${escapeHtml(doc.title)}</span>
-            <span class="ed-topbar__status" id="ed-save-status">${escapeHtml(savedStatusText)}${doc.locked ? ' · Terkunci' : ''}</span>
+            <span class="ed-topbar__status" id="ed-save-status">${escapeHtml(savedStatusText)}${doc.locked ? ' · Terkunci' : ''}${isTashkeelActive ? ' · Mode Beri Harakat' : ''}</span>
           </div>
           <div class="ed-topbar__actions">
             <button type="button" class="ed-topbar__btn ed-topbar__btn--floating" id="ed-settings-toggle" title="Setelan Keyboard, Font, Ukuran & Lainnya" aria-label="Setelan Editor">Aa</button>
@@ -654,44 +749,51 @@ export async function renderEditorView(container, params) {
         </header>
 
         ${
-          keyboardMode === 'arabic'
-            ? `
-              <div class="harakat-bar harakat-bar--compact" style="border-radius:0;" aria-label="Toolbar Harakat dan Tanda Baca Arab">
-                ${renderHarakatButtons(true)}
+          isTashkeelActive
+            ? renderTashkeelBodyHtml()
+            : `
+              ${
+                keyboardMode === 'arabic'
+                  ? `
+                    <div class="harakat-bar harakat-bar--compact" style="border-radius:0;" aria-label="Toolbar Harakat dan Tanda Baca Arab">
+                      ${renderHarakatButtons(true)}
+                    </div>
+                  `
+                  : ''
+              }
+
+              <textarea
+                id="ed-textarea"
+                class="ed-canvas"
+                dir="${keyboardMode === 'standard' ? 'ltr' : 'rtl'}"
+                lang="${keyboardMode === 'standard' ? 'id' : 'ar'}"
+                inputmode="${keyboardMode === 'virtual' ? 'none' : 'text'}"
+                placeholder="اكتب القصيدة هنا..."
+                ${doc.locked ? 'readonly' : ''}
+                style="font-family:${escapeHtml(cssFont)};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};"
+              >${escapeHtml(doc.content || '')}</textarea>
+
+              <div class="ed-statusbar">
+                <span id="ed-stats"></span>
+                <span id="ed-unicode-warn" style="color:var(--color-accent);display:none;"></span>
               </div>
+
+              ${
+                keyboardMode === 'virtual'
+                  ? `
+                    <div class="vkb-dock vkb-dock--flush" aria-label="Keyboard Virtual Arab dan Harakat">
+                      ${renderPhraseStripHtml()}
+                      <div class="harakat-bar harakat-bar--compact" aria-label="Toolbar Harakat dan Tanda Baca Arab">
+                        ${renderHarakatButtons(true)}
+                      </div>
+                      <div class="vkb">
+                        ${renderVkbKeysHtml()}
+                      </div>
+                    </div>
+                  `
+                  : ''
+              }
             `
-            : ''
-        }
-
-        <textarea
-          id="ed-textarea"
-          class="ed-canvas"
-          dir="${keyboardMode === 'standard' ? 'ltr' : 'rtl'}"
-          lang="${keyboardMode === 'standard' ? 'id' : 'ar'}"
-          inputmode="${keyboardMode === 'virtual' ? 'none' : 'text'}"
-          placeholder="اكتب القصيدة هنا..."
-          ${doc.locked ? 'readonly' : ''}
-          style="font-family:${escapeHtml(cssFont)};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};"
-        >${escapeHtml(doc.content || '')}</textarea>
-
-        <div class="ed-statusbar">
-          <span id="ed-stats"></span>
-          <span id="ed-unicode-warn" style="color:var(--color-accent);display:none;"></span>
-        </div>
-
-        ${
-          keyboardMode === 'virtual'
-            ? `
-              <div class="vkb-dock vkb-dock--flush" aria-label="Keyboard Virtual Arab dan Harakat">
-                <div class="harakat-bar harakat-bar--compact" aria-label="Toolbar Harakat dan Tanda Baca Arab">
-                  ${renderHarakatButtons(true)}
-                </div>
-                <div class="vkb">
-                  ${renderVkbKeysHtml()}
-                </div>
-              </div>
-            `
-            : ''
         }
 
         ${panelHtml}
@@ -927,15 +1029,141 @@ export async function renderEditorView(container, params) {
       });
     };
 
-    container.querySelectorAll('.harakat-bar [data-insert]').forEach((btn) => {
-      btn.addEventListener('pointerdown', (e) => e.preventDefault());
-      btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
+    container.querySelector('#ed-toggle-tashkeel')?.addEventListener('change', async (e) => {
+      enableTapVowelize = e.target.checked;
+      await saveSettings({ enableTapVowelize });
+      subPanel = null;
+      renderFullscreen();
     });
-    container.querySelectorAll('.harakat-bar [data-cursor]').forEach((btn) => {
-      btn.addEventListener('pointerdown', (e) => e.preventDefault());
-      btn.addEventListener('click', () => moveCursorVisual(btn.dataset.cursor));
+    container.querySelector('#ed-toggle-phrases')?.addEventListener('change', async (e) => {
+      enablePhraseStrip = e.target.checked;
+      await saveSettings({ enablePhraseStrip });
+      renderFullscreen();
     });
-    bindVkbKeysOnly();
+
+    // Phrase Strip 1-Tap listeners
+    container.querySelectorAll('[data-phrase]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => handleInsert(`${btn.dataset.phrase} `));
+    });
+    container.querySelectorAll('[data-del-phrase]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const idx = Number(btn.dataset.delPhrase);
+        customPhrases.splice(idx, 1);
+        await saveSettings({ customPhrases });
+        renderFullscreen();
+      });
+    });
+    container.querySelector('#phrase-add-btn')?.addEventListener('click', async () => {
+      const selectedText = area ? area.value.slice(area.selectionStart, area.selectionEnd).trim() : '';
+      const phrase = (window.prompt('Masukkan frasa Arab berharakat untuk disimpan sebagai chip 1-tap:', selectedText) || '').trim();
+      if (!phrase) return;
+      customPhrases.unshift(phrase);
+      await saveSettings({ customPhrases });
+      showToast('Frasa tersimpan di IndexedDB.', 'success');
+      renderFullscreen();
+    });
+
+    // Tap-to-Vowelize (Beri Harakat) listeners
+    if (isTashkeelActive) {
+      const getCurrentClusters = () => {
+        const lines = String(doc.content || '').split('\n');
+        const clusters = splitArabicClusters(lines[tkLineIdx] || '');
+        return { lines, clusters };
+      };
+      const commitClusters = (lines, clusters) => {
+        lines[tkLineIdx] = joinArabicClusters(clusters);
+        pushUndo(doc.content);
+        doc.content = lines.join('\n');
+        pushUndo(doc.content);
+        scheduleAutosave();
+      };
+      const advanceLetter = (clusters, dir = 1) => {
+        let i = tkClusterIdx + dir;
+        while (i >= 0 && i < clusters.length && !clusters[i].isArabicLetter) i += dir;
+        if (i >= 0 && i < clusters.length) {
+          tkClusterIdx = i;
+        }
+      };
+
+      container.querySelectorAll('[data-tk-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tkClusterIdx = Number(btn.dataset.tkIdx);
+          renderFullscreen();
+        });
+      });
+      container.querySelector('#tk-prev-line')?.addEventListener('click', () => {
+        if (tkLineIdx > 0) { tkLineIdx--; tkClusterIdx = 0; renderFullscreen(); }
+      });
+      container.querySelector('#tk-next-line')?.addEventListener('click', () => {
+        const lines = String(doc.content || '').split('\n');
+        if (tkLineIdx < lines.length - 1) { tkLineIdx++; tkClusterIdx = 0; renderFullscreen(); }
+      });
+      container.querySelector('#tk-prev-char')?.addEventListener('click', () => {
+        const { clusters } = getCurrentClusters();
+        advanceLetter(clusters, -1);
+        renderFullscreen();
+      });
+      container.querySelector('#tk-next-char')?.addEventListener('click', () => {
+        const { clusters } = getCurrentClusters();
+        advanceLetter(clusters, 1);
+        renderFullscreen();
+      });
+      container.querySelector('#tk-clear-marks')?.addEventListener('click', () => {
+        if (doc.locked) { showToast('Dokumen terkunci.', 'warn'); return; }
+        const { lines, clusters } = getCurrentClusters();
+        if (clusters[tkClusterIdx]?.isArabicLetter) {
+          clusters[tkClusterIdx].marks = '';
+          commitClusters(lines, clusters);
+        }
+        renderFullscreen();
+      });
+      container.querySelector('#tk-done')?.addEventListener('click', async () => {
+        enableTapVowelize = false;
+        await saveSettings({ enableTapVowelize: false });
+        renderFullscreen();
+      });
+      container.querySelectorAll('.harakat-bar [data-insert]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (doc.locked) { showToast('Dokumen terkunci.', 'warn'); return; }
+          const ch = btn.dataset.insert;
+          const { lines, clusters } = getCurrentClusters();
+          const target = clusters[tkClusterIdx];
+          if (!target || !target.isArabicLetter) return;
+
+          if (ch === '\u0651') {
+            // Shaddah: tambahkan tanpa auto-advance agar bisa langsung disusul Fathah/Kasrah/Dammah
+            if (!target.marks.includes('\u0651')) {
+              target.marks = `\u0651${target.marks}`;
+            }
+          } else if (/^[\u064B-\u0657\u0670]$/.test(ch)) {
+            // Harakat: pertahankan Shaddah bila ada, ganti harakat vokal sebelumnya
+            const hasShaddah = target.marks.includes('\u0651');
+            target.marks = hasShaddah ? `\u0651${ch}` : ch;
+            commitClusters(lines, clusters);
+            advanceLetter(clusters, 1);
+            renderFullscreen();
+            return;
+          } else {
+            // Tanda baca: sisipkan tepat setelah cluster ini
+            clusters.splice(tkClusterIdx + 1, 0, { base: ch, marks: '', isArabicLetter: false });
+          }
+          commitClusters(lines, clusters);
+          renderFullscreen();
+        });
+      });
+    } else {
+      container.querySelectorAll('.harakat-bar [data-insert]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
+      });
+      container.querySelectorAll('.harakat-bar [data-cursor]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => moveCursorVisual(btn.dataset.cursor));
+      });
+      bindVkbKeysOnly();
+    }
   }
 
   if (viewMode === 'setup') {

@@ -13,6 +13,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   paragraphSpacing: 16,
   textAlign: 'right',
   defaultKeyboard: 'arabic', // 'standard' | 'regular' | 'arabic' | 'virtual'
+  enableTapVowelize: false,
+  enablePhraseStrip: false,
+  customPhrases: [],
   autosaveEnabled: true,
   autosaveDelayMs: 1200,
   ignoreHarakatInSearch: true,

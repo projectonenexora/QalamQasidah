@@ -74,6 +74,51 @@ export const ARABIC_QWERTY_SHIFT_KEYS = [
 
 // Rentang diakritik Arab (harakat + tanda baca bacaan) — hanya untuk fungsi pencarian.
 const ARABIC_DIACRITICS_REGEX = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const ARABIC_COMBINING_MARK_REGEX = /^[\u064B-\u065F\u0670\u06D6-\u06ED]$/;
+
+/**
+ * Frasa qasidah & maulid umum berharakat lengkap untuk chip 1-tap.
+ */
+export const DEFAULT_QASIDAH_PHRASES = [
+  'بِسْمِ اللّٰهِ',
+  'الرَّحْمٰنِ الرَّحِيْمِ',
+  'اللّٰهُ',
+  'مُحَمَّدٌ',
+  'صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ',
+  'يَا نَبِي',
+  'يَا رَسُولَ اللّٰهِ',
+  'سَلَامٌ عَلَيْكَ',
+  'عَلَى آلِهِ',
+  'وَصَحْبِهِ',
+  'الْعَالَمِينَ',
+  'سُبْحَانَ اللّٰهِ',
+  'الْحَمْدُ لِلّٰهِ',
+];
+
+/**
+ * Memecah teks satu baris menjadi cluster huruf dasar + harakat yang menempel.
+ * Round-trip: joinArabicClusters(splitArabicClusters(line)) === line.
+ */
+export function splitArabicClusters(text) {
+  const chars = [...String(text || '')];
+  const clusters = [];
+  for (const ch of chars) {
+    if (ARABIC_COMBINING_MARK_REGEX.test(ch) && clusters.length > 0) {
+      clusters[clusters.length - 1].marks += ch;
+    } else {
+      clusters.push({
+        base: ch,
+        marks: '',
+        isArabicLetter: isArabicChar(ch) && !/[\u060C\u061B\u061F\u06DD\u06DE\u0640\uFD3E\uFD3F]/.test(ch),
+      });
+    }
+  }
+  return clusters;
+}
+
+export function joinArabicClusters(clusters) {
+  return (clusters || []).map((c) => `${c.base}${c.marks || ''}`).join('');
+}
 
 /**
  * Menyisipkan teks/harakat pada rentang kursor [start, end] tanpa merusak Unicode lain.
