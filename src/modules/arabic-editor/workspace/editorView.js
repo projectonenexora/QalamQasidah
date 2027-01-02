@@ -61,7 +61,7 @@ export async function renderEditorView(container, params) {
   let keyboardMode = settings.defaultKeyboard || 'arabic';
   let vkbLayout = 'qwerty'; // 'qwerty' | 'arabic101'
   let vkbShift = false;
-  let enableTapVowelize = Boolean(settings.enableTapVowelize);
+  let tashkeelMode = false; // Mode Pemberian Harakat (berlaku untuk SEMUA mode keyboard)
   let enablePhraseStrip = Boolean(settings.enablePhraseStrip);
   let customPhrases = Array.isArray(settings.customPhrases) ? [...settings.customPhrases] : [];
   let tkLineIdx = 0;
@@ -257,31 +257,34 @@ export async function renderEditorView(container, params) {
     });
   }
 
-  function renderHarakatButtons(includeArrows = false) {
-    const harakatCssEsc = escapeHtml(getActiveHarakatFontCss());
-    const h = ARABIC_HARAKAT.map(
+  function renderSymbolOnlyBar() {
+    const p = ARABIC_PUNCTUATION.map(
       (x) => `
-        <button type="button" class="harakat-btn" data-insert="${escapeHtml(x.char)}" title="${escapeHtml(x.label)}">
+        <button type="button" class="symbol-btn" data-insert="${escapeHtml(x.char)}" title="${escapeHtml(x.label)}">
+          <span lang="ar">${escapeHtml(x.char)}</span>
+        </button>
+      `
+    ).join('');
+    return `
+      <div class="symbol-bar" aria-label="Simbol Syair dan Tombol Beri Harakat">
+        <div class="symbol-bar__symbols">${p}</div>
+        <button type="button" class="symbol-bar__tashkeel" id="ed-enter-tashkeel" title="Masuk Mode Pemberian Harakat">
+          Beri Harakat
+        </button>
+      </div>
+    `;
+  }
+
+  function renderAllHarakatOnlyButtons() {
+    const harakatCssEsc = escapeHtml(getActiveHarakatFontCss());
+    return ARABIC_HARAKAT.map(
+      (x) => `
+        <button type="button" class="harakat-btn harakat-btn--lg" data-tk-harakat="${escapeHtml(x.char)}" title="${escapeHtml(x.label)}">
           <span lang="ar" style="font-family:${harakatCssEsc};">${escapeHtml(x.hint)}</span>
           <small>${escapeHtml(x.short || x.label)}</small>
         </button>
       `
     ).join('');
-    const p = ARABIC_PUNCTUATION.map(
-      (x) => `
-        <button type="button" class="harakat-btn" data-insert="${escapeHtml(x.char)}" title="${escapeHtml(x.label)}">
-          <span lang="ar" style="font-family:${harakatCssEsc};">${escapeHtml(x.char)}</span>
-          <small>${escapeHtml(x.short || x.label)}</small>
-        </button>
-      `
-    ).join('');
-    if (!includeArrows) return h + p;
-    return (
-      h +
-      p +
-      `<button type="button" class="harakat-btn harakat-btn--arrow harakat-btn--arrow-left" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kursor ke kiri"><span style="font-size:18px;line-height:1;">◀</span><small>Kiri</small></button>` +
-      `<button type="button" class="harakat-btn harakat-btn--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kursor ke kanan"><span style="font-size:18px;line-height:1;">▶</span><small>Kanan</small></button>`
-    );
   }
 
   function renderVkbKeysHtml() {
@@ -506,10 +509,6 @@ export async function renderEditorView(container, params) {
                 ? `
                   <div class="toggle-box" aria-label="Fitur Bantu Virtual Keyboard">
                     <label class="toggle-row">
-                      <span>Mode Beri Harakat (Ketuk Huruf)</span>
-                      <input type="checkbox" id="ed-toggle-tashkeel" ${enableTapVowelize ? 'checked' : ''} />
-                    </label>
-                    <label class="toggle-row">
                       <span>Chip Frasa Qasidah (1-Tap)</span>
                       <input type="checkbox" id="ed-toggle-phrases" ${enablePhraseStrip ? 'checked' : ''} />
                     </label>
@@ -714,14 +713,15 @@ export async function renderEditorView(container, params) {
         </div>
         <div class="tashkeel-canvas" lang="ar">${tokensHtml}</div>
       </div>
-      <div class="vkb-dock vkb-dock--flush" aria-label="Panel Beri Harakat">
-        <div class="harakat-bar harakat-bar--compact">
-          ${renderHarakatButtons(false)}
+      <div class="vkb-dock vkb-dock--flush" aria-label="Panel Pemberian Harakat">
+        <div class="harakat-bar harakat-grid-6">
+          ${renderAllHarakatOnlyButtons()}
         </div>
         <div class="tashkeel-controls">
-          <button type="button" class="btn btn--secondary" id="tk-prev-char">▶ Mundur</button>
+          <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-undo" title="Urungkan">↩</button>
+          <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-prev-char" title="Mundur 1 huruf">▶</button>
+          <button type="button" class="btn btn--secondary tashkeel-btn-icon" id="tk-next-char" title="Lewati 1 huruf">◀</button>
           <button type="button" class="btn btn--secondary" id="tk-clear-marks">Hapus Harakat</button>
-          <button type="button" class="btn btn--secondary" id="tk-next-char">Lewati ◀</button>
           <button type="button" class="btn btn--primary" id="tk-done">Selesai ✓</button>
         </div>
       </div>
@@ -732,7 +732,7 @@ export async function renderEditorView(container, params) {
     syncFullscreenClass();
     const cssFont = resolveFontCss(fontId, fonts);
     const panelHtml = await renderSubPanelHtml();
-    const isTashkeelActive = keyboardMode === 'virtual' && enableTapVowelize;
+    const isTashkeelActive = tashkeelMode;
 
     container.innerHTML = `
       <div class="ed-fullscreen">
@@ -740,7 +740,7 @@ export async function renderEditorView(container, params) {
           <button type="button" class="ed-topbar__btn" id="ed-back-btn" aria-label="Kembali">←</button>
           <div class="ed-topbar__meta">
             <span class="ed-topbar__title">${escapeHtml(doc.title)}</span>
-            <span class="ed-topbar__status" id="ed-save-status">${escapeHtml(savedStatusText)}${doc.locked ? ' · Terkunci' : ''}${isTashkeelActive ? ' · Mode Beri Harakat' : ''}</span>
+            <span class="ed-topbar__status" id="ed-save-status">${escapeHtml(savedStatusText)}${doc.locked ? ' · Terkunci' : ''}${isTashkeelActive ? ' · Pemberian Harakat' : ''}</span>
           </div>
           <div class="ed-topbar__actions">
             <button type="button" class="ed-topbar__btn ed-topbar__btn--floating" id="ed-settings-toggle" title="Setelan Keyboard, Font, Ukuran & Lainnya" aria-label="Setelan Editor">Aa</button>
@@ -752,15 +752,7 @@ export async function renderEditorView(container, params) {
           isTashkeelActive
             ? renderTashkeelBodyHtml()
             : `
-              ${
-                keyboardMode === 'arabic'
-                  ? `
-                    <div class="harakat-bar harakat-bar--compact" style="border-radius:0;" aria-label="Toolbar Harakat dan Tanda Baca Arab">
-                      ${renderHarakatButtons(true)}
-                    </div>
-                  `
-                  : ''
-              }
+              ${keyboardMode !== 'virtual' ? renderSymbolOnlyBar() : ''}
 
               <textarea
                 id="ed-textarea"
@@ -781,11 +773,9 @@ export async function renderEditorView(container, params) {
               ${
                 keyboardMode === 'virtual'
                   ? `
-                    <div class="vkb-dock vkb-dock--flush" aria-label="Keyboard Virtual Arab dan Harakat">
+                    <div class="vkb-dock vkb-dock--flush" aria-label="Keyboard Virtual Arab">
                       ${renderPhraseStripHtml()}
-                      <div class="harakat-bar harakat-bar--compact" aria-label="Toolbar Harakat dan Tanda Baca Arab">
-                        ${renderHarakatButtons(true)}
-                      </div>
+                      ${renderSymbolOnlyBar()}
                       <div class="vkb">
                         ${renderVkbKeysHtml()}
                       </div>
@@ -1029,9 +1019,15 @@ export async function renderEditorView(container, params) {
       });
     };
 
-    container.querySelector('#ed-toggle-tashkeel')?.addEventListener('change', async (e) => {
-      enableTapVowelize = e.target.checked;
-      await saveSettings({ enableTapVowelize });
+    container.querySelector('#ed-enter-tashkeel')?.addEventListener('pointerdown', (e) => e.preventDefault());
+    container.querySelector('#ed-enter-tashkeel')?.addEventListener('click', () => {
+      if (area) {
+        doc.content = area.value;
+        const pos = area.selectionStart ?? area.value.length;
+        tkLineIdx = Math.max(0, area.value.slice(0, pos).split('\n').length - 1);
+      }
+      tkClusterIdx = 0;
+      tashkeelMode = true;
       subPanel = null;
       renderFullscreen();
     });
@@ -1119,15 +1115,21 @@ export async function renderEditorView(container, params) {
         }
         renderFullscreen();
       });
-      container.querySelector('#tk-done')?.addEventListener('click', async () => {
-        enableTapVowelize = false;
-        await saveSettings({ enableTapVowelize: false });
+      container.querySelector('#tk-undo')?.addEventListener('click', () => {
+        if (undoStack.length <= 1) return;
+        redoStack.push(undoStack.pop());
+        doc.content = undoStack[undoStack.length - 1];
+        scheduleAutosave();
         renderFullscreen();
       });
-      container.querySelectorAll('.harakat-bar [data-insert]').forEach((btn) => {
+      container.querySelector('#tk-done')?.addEventListener('click', () => {
+        tashkeelMode = false;
+        renderFullscreen();
+      });
+      container.querySelectorAll('[data-tk-harakat]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (doc.locked) { showToast('Dokumen terkunci.', 'warn'); return; }
-          const ch = btn.dataset.insert;
+          const ch = btn.dataset.tkHarakat;
           const { lines, clusters } = getCurrentClusters();
           const target = clusters[tkClusterIdx];
           if (!target || !target.isArabicLetter) return;
@@ -1137,7 +1139,7 @@ export async function renderEditorView(container, params) {
             if (!target.marks.includes('\u0651')) {
               target.marks = `\u0651${target.marks}`;
             }
-          } else if (/^[\u064B-\u0657\u0670]$/.test(ch)) {
+          } else {
             // Harakat: pertahankan Shaddah bila ada, ganti harakat vokal sebelumnya
             const hasShaddah = target.marks.includes('\u0651');
             target.marks = hasShaddah ? `\u0651${ch}` : ch;
@@ -1145,22 +1147,15 @@ export async function renderEditorView(container, params) {
             advanceLetter(clusters, 1);
             renderFullscreen();
             return;
-          } else {
-            // Tanda baca: sisipkan tepat setelah cluster ini
-            clusters.splice(tkClusterIdx + 1, 0, { base: ch, marks: '', isArabicLetter: false });
           }
           commitClusters(lines, clusters);
           renderFullscreen();
         });
       });
     } else {
-      container.querySelectorAll('.harakat-bar [data-insert]').forEach((btn) => {
+      container.querySelectorAll('.symbol-bar [data-insert]').forEach((btn) => {
         btn.addEventListener('pointerdown', (e) => e.preventDefault());
         btn.addEventListener('click', () => handleInsert(btn.dataset.insert));
-      });
-      container.querySelectorAll('.harakat-bar [data-cursor]').forEach((btn) => {
-        btn.addEventListener('pointerdown', (e) => e.preventDefault());
-        btn.addEventListener('click', () => moveCursorVisual(btn.dataset.cursor));
       });
       bindVkbKeysOnly();
     }

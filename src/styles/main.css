@@ -686,6 +686,71 @@ body.editor-fullscreen .toast-container {
   flex-shrink: 0;
 }
 
+/* Bar simbol syair/ayat tipis + tombol utama Beri Harakat */
+.symbol-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface-muted);
+  flex-shrink: 0;
+}
+.symbol-bar__symbols {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.symbol-btn {
+  flex: 0 0 34px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.symbol-btn:active { background-color: var(--color-primary-soft); border-color: var(--color-primary); }
+.symbol-bar__tashkeel {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.symbol-bar__tashkeel:active { opacity: 0.9; transform: scale(0.98); }
+
+/* Grid 6 kolom lapang untuk 12 jenis harakat di Mode Pemberian Harakat */
+.harakat-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+}
+.harakat-btn--lg {
+  height: 54px;
+}
+.harakat-btn--lg span {
+  font-size: 36px;
+}
+.tashkeel-btn-icon {
+  flex: 0 0 42px !important;
+  font-size: 0.95rem !important;
+}
+
 /* Strip chip frasa qasidah 1-tap (horizontal scroll) */
 .phrase-strip {
   display: flex;
