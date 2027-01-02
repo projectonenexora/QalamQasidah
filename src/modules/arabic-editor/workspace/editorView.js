@@ -341,17 +341,12 @@ export async function renderEditorView(container, params) {
   }
 
   function renderHarakatStyleRow() {
-    const allowed = fonts.filter(
-      (f) =>
-        ['naskh', 'amiri_quran', 'scheherazade', 'noto_naskh', 'lateef', 'harmattan', 'mirza', 'ruqah'].includes(f.id) ||
-        f.isCustom
-    );
     return `
       <div class="tk-style-row">
         <label class="tk-style-row__label" for="tk-harakat-font">Style Harakat:</label>
         <select class="select tk-style-row__select" id="tk-harakat-font">
           <option value="follow" ${harakatFontId === 'follow' ? 'selected' : ''}>Ikuti Font Utama</option>
-          ${allowed
+          ${fonts
             .map((f) => `<option value="${escapeHtml(f.id)}" ${harakatFontId === f.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`)
             .join('')}
         </select>
@@ -551,6 +546,16 @@ export async function renderEditorView(container, params) {
                 <select class="select" id="ed-font">
                   ${fonts.map((f) => `<option value="${escapeHtml(f.id)}" ${fontId === f.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('')}
                 </select>
+              </div>
+              <div class="field">
+                <label class="field__label" for="ed-harakat-font">Style Harakat (Manual)</label>
+                <div class="row" style="gap:0.3rem;flex-wrap:nowrap;">
+                  <select class="select" id="ed-harakat-font" style="flex:1;min-width:0;">
+                    <option value="follow" ${harakatFontId === 'follow' ? 'selected' : ''}>Ikuti Font Utama</option>
+                    ${fonts.map((f) => `<option value="${escapeHtml(f.id)}" ${harakatFontId === f.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('')}
+                  </select>
+                  <button type="button" class="btn btn--secondary btn--sm" id="ed-sync-font" title="Samakan seluruh huruf &amp; harakat">Sinkron</button>
+                </div>
               </div>
               <div class="field">
                 <label class="field__label" for="ed-font-size">Ukuran: <strong id="ed-font-size-val">${fontSize}px</strong></label>
@@ -977,39 +982,56 @@ export async function renderEditorView(container, params) {
       keyboardMode = e.target.value;
       renderFullscreen();
     });
-    container.querySelector('#ed-font')?.addEventListener('change', async (e) => {
-      fontId = e.target.value;
-      harakatFontId = 'follow';
-      await saveSettings({ defaultFont: fontId, defaultHarakatFont: 'follow' });
-      applyTextareaStyle();
-      const sample = container.querySelector('#ed-style-sample');
-      if (sample) sample.style.fontFamily = resolveFontCss(fontId, fonts);
-    });
-    container.querySelector('#tk-harakat-font')?.addEventListener('change', async (e) => {
-      const selected = e.target.value;
+    const applyManualHarakatFont = async (selected) => {
       harakatFontId = selected;
-      if (selected !== 'follow') {
-        fontId = selected;
-        await saveSettings({ defaultFont: fontId, defaultHarakatFont: harakatFontId });
-        const picked = fonts.find((f) => f.id === selected);
-        showToast(`Font & harakat seluruh teks disamakan ke ${picked?.name || selected}.`, 'success');
-      } else {
-        await saveSettings({ defaultHarakatFont: 'follow' });
-        showToast('Style harakat mengikuti font utama dokumen.', 'info');
-      }
+      await saveSettings({ defaultHarakatFont: harakatFontId });
       applyTextareaStyle();
-    });
-    container.querySelector('#tk-sync-font')?.addEventListener('click', async () => {
+      const edSel = container.querySelector('#ed-harakat-font');
+      if (edSel) edSel.value = harakatFontId;
+      const tkSel = container.querySelector('#tk-harakat-font');
+      if (tkSel) tkSel.value = harakatFontId;
+      const picked = fonts.find((f) => f.id === selected);
+      showToast(
+        selected === 'follow'
+          ? 'Style harakat mengikuti font utama dokumen.'
+          : `Style harakat manual: ${picked?.name || selected}. Tekan Sinkron untuk menyamakan seluruh teks.`,
+        'info'
+      );
+    };
+    const syncFontAndHarakat = async () => {
       const targetFont = harakatFontId === 'follow' ? fontId : harakatFontId;
       fontId = targetFont;
       harakatFontId = 'follow';
       await saveSettings({ defaultFont: fontId, defaultHarakatFont: 'follow' });
-      const sel = container.querySelector('#tk-harakat-font');
-      if (sel) sel.value = 'follow';
+      const edFontSel = container.querySelector('#ed-font');
+      if (edFontSel) edFontSel.value = fontId;
+      const edHarakatSel = container.querySelector('#ed-harakat-font');
+      if (edHarakatSel) edHarakatSel.value = 'follow';
+      const tkHarakatSel = container.querySelector('#tk-harakat-font');
+      if (tkHarakatSel) tkHarakatSel.value = 'follow';
       applyTextareaStyle();
+      const sample = container.querySelector('#ed-style-sample');
+      if (sample) sample.style.fontFamily = resolveFontCss(fontId, fonts);
       const picked = fonts.find((f) => f.id === fontId);
       showToast(`Seluruh huruf & harakat disinkronkan ke ${picked?.name || fontId}.`, 'success');
+    };
+
+    container.querySelector('#ed-font')?.addEventListener('change', async (e) => {
+      fontId = e.target.value;
+      harakatFontId = 'follow';
+      await saveSettings({ defaultFont: fontId, defaultHarakatFont: 'follow' });
+      const edHarakatSel = container.querySelector('#ed-harakat-font');
+      if (edHarakatSel) edHarakatSel.value = 'follow';
+      const tkHarakatSel = container.querySelector('#tk-harakat-font');
+      if (tkHarakatSel) tkHarakatSel.value = 'follow';
+      applyTextareaStyle();
+      const sample = container.querySelector('#ed-style-sample');
+      if (sample) sample.style.fontFamily = resolveFontCss(fontId, fonts);
     });
+    container.querySelector('#ed-harakat-font')?.addEventListener('change', (e) => applyManualHarakatFont(e.target.value));
+    container.querySelector('#tk-harakat-font')?.addEventListener('change', (e) => applyManualHarakatFont(e.target.value));
+    container.querySelector('#ed-sync-font')?.addEventListener('click', syncFontAndHarakat);
+    container.querySelector('#tk-sync-font')?.addEventListener('click', syncFontAndHarakat);
     container.querySelector('#ed-font-size')?.addEventListener('input', (e) => updateFontSize(e.target.value));
     container.querySelector('#ed-font-size')?.addEventListener('change', (e) => updateFontSize(e.target.value));
     container.querySelector('#ed-size-dec')?.addEventListener('click', () => updateFontSize(fontSize - 2));
