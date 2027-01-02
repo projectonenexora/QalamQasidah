@@ -12,6 +12,7 @@
 import { escapeHtml } from '../utils/dom.js';
 import { formatTanggalID } from '../utils/id.js';
 import { buildArabicTextPdfHtml, openPrintablePdfWindow } from './pdf.js';
+import { buildDocxBytes } from './docx.js';
 
 function sanitizeFilename(title) {
   return (
@@ -180,6 +181,16 @@ export function exportDocument(
   const footerInfo = `${doc.category || 'Umum'} | Font: ${fontName} (Harakat: ${harakatFontName})`;
 
   switch (format) {
+    case 'docx': {
+      const bytes = buildDocxBytes(doc, { pageSize, fontName, fontCss, harakatFontName });
+      triggerDownload(
+        new Blob([bytes], {
+          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        }),
+        `${base}.docx`
+      );
+      return `${base}.docx`;
+    }
     case 'word': {
       const html = '\ufeff' + buildWordDocHtml(doc, { pageSize, fontName, fontCss, harakatFontName });
       triggerDownload(

@@ -30,6 +30,7 @@ import {
   buildTxtContent,
   buildMarkdownContent,
 } from '../../src/services/exporter.js';
+import { buildDocxBytes } from '../../src/services/docx.js';
 
 test('Unicode & Harakat: menyisipkan fathah tepat pada posisi kursor tanpa merusak huruf', () => {
   const base = 'بسم';
@@ -183,4 +184,23 @@ test('Ekspor Word (.doc A4 RTL), TXT, dan Markdown', () => {
   assert.ok(word.includes('Style Harakat: Amiri (Naskh Klasik)'));
   assert.ok(buildTxtContent(doc, { fontName: 'Scheherazade New' }).includes('Font: Scheherazade New'));
   assert.ok(buildMarkdownContent(doc, { fontName: 'Scheherazade New' }).includes('Font**: Scheherazade New'));
+});
+
+test('Generator .docx (OOXML) menghasilkan arsip ZIP valid A4 RTL dengan info font', () => {
+  const bytes = buildDocxBytes(
+    { title: 'Qasidah DOCX', category: 'Maulid', tags: ['a'], version: 1, content: 'بِسْمِ اللّٰهِ' },
+    { pageSize: 'A4', fontName: 'Amiri (Naskh Klasik)', harakatFontName: 'Scheherazade New' }
+  );
+  // Verifikasi header magic ZIP: PK\x03\x04
+  assert.equal(bytes[0], 0x50);
+  assert.equal(bytes[1], 0x4b);
+  assert.equal(bytes[2], 0x03);
+  assert.equal(bytes[3], 0x04);
+  const text = new TextDecoder().decode(bytes);
+  assert.ok(text.includes('word/document.xml'));
+  assert.ok(text.includes('w:w="11906" w:h="16838"'));
+  assert.ok(text.includes('<w:bidi/>'));
+  assert.ok(text.includes('بِسْمِ اللّٰهِ'));
+  assert.ok(text.includes('Font: Amiri (Naskh Klasik)'));
+  assert.ok(text.includes('Style Harakat: Scheherazade New'));
 });
