@@ -348,8 +348,10 @@ export async function renderEditorView(container, params) {
       </div>`;
       const r3 = `<div class="vkb__row vkb__row--ltr">
         <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">101</button>
+        <button type="button" class="vkb__key vkb__key--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kiri">◀</button>
+        <button type="button" class="vkb__key vkb__key--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kanan">▶</button>
+        <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi</button>
         <button type="button" class="vkb__key vkb__key--punct" data-insert="،">،</button>
-        <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (QWERTY)</button>
         <button type="button" class="vkb__key vkb__key--punct" data-insert="؟">؟</button>
         <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
       </div>`;
@@ -383,7 +385,9 @@ export async function renderEditorView(container, params) {
     const bottom = `<div class="vkb__row vkb__row--ltr">
       <button type="button" class="vkb__key vkb__key--toggle" id="vkb-layout-toggle">QW</button>
       <button type="button" class="vkb__key vkb__key--action" id="vkb-backspace" aria-label="Hapus">⌫</button>
-      <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi (101)</button>
+      <button type="button" class="vkb__key vkb__key--arrow" data-cursor="left" aria-label="Geser kursor ke kiri" title="Geser kiri">◀</button>
+      <button type="button" class="vkb__key vkb__key--arrow" data-cursor="right" aria-label="Geser kursor ke kanan" title="Geser kanan">▶</button>
+      <button type="button" class="vkb__key vkb__key--space" data-insert=" ">Spasi</button>
       <button type="button" class="vkb__key vkb__key--action" id="vkb-enter" aria-label="Baris Baru">↵</button>
     </div>`;
     return stdRows + extraRow + bottom;
