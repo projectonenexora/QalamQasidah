@@ -772,14 +772,17 @@ body.editor-fullscreen .toast-container {
   border-radius: 0;
 }
 .harakat-btn--lg {
-  height: 45px;
+  height: 48px;
 }
 .harakat-btn--lg span {
-  font-size: 28px;
+  font-size: 34px;
+}
+.harakat-btn--lg small {
+  font-size: 0.56rem;
 }
 .tashkeel-btn-icon {
-  flex: 0 0 42px !important;
-  font-size: 0.95rem !important;
+  flex: 0 0 48px !important;
+  font-size: 1.05rem !important;
 }
 
 /* Strip chip frasa qasidah 1-tap (horizontal scroll) */
@@ -898,8 +901,9 @@ body.editor-fullscreen .toast-container {
 .tashkeel-controls .btn {
   flex: 1;
   min-width: 0;
-  padding: 0.45rem 0.35rem;
-  font-size: 0.76rem;
+  height: 48px;
+  padding: 0 0.4rem;
+  font-size: 0.84rem;
 }
 
 /* Toggle row di sheet Aa */
