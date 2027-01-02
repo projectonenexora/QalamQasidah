@@ -5,6 +5,8 @@ import {
   ARABIC_HARAKAT,
   splitArabicClusters,
   joinArabicClusters,
+  getMarksBeforeCursor,
+  applyHarakatLimit,
   insertAtCursor,
   backspaceAtCursor,
   normalizeArabicForSearch,
@@ -147,4 +149,21 @@ test('Cluster huruf Arab (Tap-to-Vowelize) menjaga round-trip Unicode utuh', () 
   const shaddahCluster = clusters.find((c) => c.marks.includes('\u0651'));
   assert.ok(shaddahCluster);
   assert.equal(shaddahCluster.isArabicLetter, true);
+});
+
+test('Batas maksimal 2 harakat per huruf', () => {
+  const shaddah = '\u0651';
+  const fathah = '\u064E';
+  const kasrah = '\u0650';
+  const r1 = applyHarakatLimit('', shaddah);
+  assert.equal(r1.allowed, true);
+  const r2 = applyHarakatLimit(r1.marks, fathah);
+  assert.equal(r2.allowed, true);
+  assert.equal(r2.marks, `${shaddah}${fathah}`);
+  const dup = applyHarakatLimit(r1.marks, shaddah);
+  assert.equal(dup.allowed, false);
+  const r3 = applyHarakatLimit(r2.marks, kasrah);
+  assert.equal(r3.allowed, false);
+  assert.match(r3.reason, /Maksimal 2 harakat/);
+  assert.equal(getMarksBeforeCursor(`ب${shaddah}${fathah}`, 3), `${shaddah}${fathah}`);
 });

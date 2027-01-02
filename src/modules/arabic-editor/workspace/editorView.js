@@ -25,6 +25,9 @@ import {
   DEFAULT_QASIDAH_PHRASES,
   splitArabicClusters,
   joinArabicClusters,
+  isArabicCombiningMark,
+  getMarksBeforeCursor,
+  applyHarakatLimit,
   insertAtCursor,
   backspaceAtCursor,
   inspectArabicSequence,
@@ -180,6 +183,17 @@ export async function renderEditorView(container, params) {
     const prevScrollTop = area.scrollTop;
     const start = area.selectionStart ?? area.value.length;
     const end = area.selectionEnd ?? start;
+
+    // Aturan: maksimal 2 harakat per huruf (hanya berlaku bila menyisipkan harakat tunggal)
+    if (isArabicCombiningMark(textToInsert)) {
+      const existingMarks = getMarksBeforeCursor(area.value, start);
+      const check = applyHarakatLimit(existingMarks, textToInsert);
+      if (!check.allowed) {
+        showToast(check.reason, 'warn');
+        return;
+      }
+    }
+
     pushUndo(area.value);
 
     if (typeof area.setRangeText === 'function') {
@@ -206,6 +220,17 @@ export async function renderEditorView(container, params) {
     const prevScrollTop = area.scrollTop;
     const start = area.selectionStart ?? area.value.length;
     const end = area.selectionEnd ?? start;
+
+    // Aturan: maksimal 2 harakat per huruf (hanya berlaku bila menyisipkan harakat tunggal)
+    if (isArabicCombiningMark(textToInsert)) {
+      const existingMarks = getMarksBeforeCursor(area.value, start);
+      const check = applyHarakatLimit(existingMarks, textToInsert);
+      if (!check.allowed) {
+        showToast(check.reason, 'warn');
+        return;
+      }
+    }
+
     pushUndo(area.value);
 
     const { value, cursorStart, cursorEnd } = backspaceAtCursor(area.value, start, end);
@@ -1213,14 +1238,20 @@ export async function renderEditorView(container, params) {
           if (!target || !target.isArabicLetter) return;
 
           if (ch === '\u0651') {
-            // Shaddah: tambahkan tanpa auto-advance agar bisa langsung disusul Fathah/Kasrah/Dammah
-            if (!target.marks.includes('\u0651')) {
-              target.marks = `\u0651${target.marks}`;
+            // Shaddah: tambahkan tanpa auto-advance, tetap patuhi batas maks 2 harakat per huruf
+            const check = applyHarakatLimit(target.marks, ch);
+            if (!check.allowed) {
+              showToast(check.reason, 'warn');
+              return;
             }
+            target.marks = `\u0651${target.marks}`;
           } else {
-            // Harakat: pertahankan Shaddah bila ada, ganti harakat vokal sebelumnya
-            const hasShaddah = target.marks.includes('\u0651');
-            target.marks = hasShaddah ? `\u0651${ch}` : ch;
+            const check = applyHarakatLimit(target.marks, ch);
+            if (!check.allowed) {
+              showToast(check.reason, 'warn');
+              return;
+            }
+            target.marks = check.marks;
             commitClusters(lines, clusters);
             advanceLetter(clusters, 1);
             renderFullscreen();

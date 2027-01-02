@@ -136,6 +136,40 @@ export function joinArabicClusters(clusters) {
   return (clusters || []).map((c) => `${c.base}${c.marks || ''}`).join('');
 }
 
+export const MAX_HARAKAT_PER_LETTER = 2;
+
+export function isArabicCombiningMark(ch) {
+  return Boolean(ch && ARABIC_COMBINING_MARK_REGEX.test(ch));
+}
+
+/**
+ * Mengambil seluruh harakat (combining marks) yang menempel pada huruf tepat sebelum kursor.
+ */
+export function getMarksBeforeCursor(text, cursorPos) {
+  const safe = String(text || '');
+  const pos = Math.max(0, Math.min(safe.length, Number(cursorPos) || 0));
+  let i = pos - 1;
+  while (i >= 0 && isArabicCombiningMark(safe[i])) {
+    i--;
+  }
+  return safe.slice(i + 1, pos);
+}
+
+/**
+ * Menjaga aturan maksimal 2 harakat per huruf (tanpa menghapus harakat yang sudah ada).
+ */
+export function applyHarakatLimit(existingMarks, newMark, max = MAX_HARAKAT_PER_LETTER) {
+  const marks = String(existingMarks || '');
+  if (marks.includes(newMark)) {
+    return { allowed: false, marks, reason: 'Harakat tersebut sudah ada pada huruf ini.' };
+  }
+  const count = [...marks].length;
+  if (count >= max) {
+    return { allowed: false, marks, reason: `Maksimal ${max} harakat per huruf.` };
+  }
+  return { allowed: true, marks: `${marks}${newMark}`, reason: '' };
+}
+
 /**
  * Menyisipkan teks/harakat pada rentang kursor [start, end] tanpa merusak Unicode lain.
  * Mengembalikan { value, cursorStart, cursorEnd }.
