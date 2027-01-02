@@ -430,7 +430,7 @@ export async function renderEditorView(container, params) {
               </div>
             </div>
             <div class="field" style="margin-bottom:0.65rem;">
-              <div id="ed-style-sample" dir="rtl" lang="ar" style="padding:0.5rem 0.7rem;border-radius:8px;border:1px solid var(--color-border);background:var(--color-surface-muted);font-family:${cssFont};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};max-height:92px;overflow:hidden;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
+              <div id="ed-style-sample" dir="rtl" lang="ar" style="padding:0.5rem 0.7rem;border-radius:8px;border:1px solid var(--color-border);background:var(--color-surface-muted);font-family:${escapeHtml(cssFont)};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};max-height:92px;overflow:hidden;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
             </div>
             <div class="row" style="gap:0.4rem;">
               <button type="button" class="btn btn--secondary btn--sm" id="ed-undo">Urungkan</button>
@@ -454,8 +454,8 @@ export async function renderEditorView(container, params) {
               <strong style="font-size:0.98rem;">Pratinjau</strong>
               <button type="button" class="btn btn--secondary btn--sm" id="ed-sheet-close">Tutup</button>
             </div>
-            <h2 style="text-align:center;margin-bottom:0.85rem;font-family:${cssFont};font-size:${fontSize + 4}px;" dir="rtl">${escapeHtml(doc.title)}</h2>
-            <div class="arabic-preview" style="font-family:${cssFont};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};">${escapeHtml(doc.content || '')}</div>
+            <h2 style="text-align:center;margin-bottom:0.85rem;font-family:${escapeHtml(cssFont)};font-size:${fontSize + 4}px;" dir="rtl">${escapeHtml(doc.title)}</h2>
+            <div class="arabic-preview" style="font-family:${escapeHtml(cssFont)};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};">${escapeHtml(doc.content || '')}</div>
           </aside>
         </div>
       `;
@@ -610,7 +610,7 @@ export async function renderEditorView(container, params) {
           inputmode="${keyboardMode === 'virtual' ? 'none' : 'text'}"
           placeholder="اكتب القصيدة هنا..."
           ${doc.locked ? 'readonly' : ''}
-          style="font-family:${cssFont};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};"
+          style="font-family:${escapeHtml(cssFont)};font-size:${fontSize}px;line-height:${lineHeight};text-align:${textAlign};"
         >${escapeHtml(doc.content || '')}</textarea>
 
         <div class="ed-statusbar">
@@ -639,6 +639,7 @@ export async function renderEditorView(container, params) {
 
     const area = container.querySelector('#ed-textarea');
     if (area) {
+      applyTextareaStyle();
       area.addEventListener('input', () => {
         pushUndo(area.value);
         doc.content = area.value;
